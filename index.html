@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Genius AI Assistant</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#10101c;
+ color:white;
+}
+header{
+ padding:22px;
+ background:#191629;
+ border-bottom:1px solid #39304f;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+.logo{font-size:23px;font-weight:bold;color:#b99aff}
+.badge{
+ background:#30204b;
+ padding:8px 14px;
+ border-radius:20px;
+}
+main{padding:25px;max-width:1100px;margin:auto}
+h1{font-size:30px}
+.subtitle{color:#aaa}
+.plans{
+ display:flex;
+ gap:15px;
+ flex-wrap:wrap;
+ margin:25px 0;
+}
+.plan{
+ background:#211c31;
+ padding:18px;
+ border-radius:12px;
+ flex:1;
+ min-width:220px;
+ border:1px solid #49346c;
+}
+.plan button,.tool button{
+ background:#8955e9;
+ color:white;
+ border:0;
+ padding:11px 17px;
+ border-radius:7px;
+ cursor:pointer;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:15px;
+}
+.tool{
+ background:#211c31;
+ padding:20px;
+ border-radius:12px;
+ border:1px solid #383047;
+}
+.tool h3{font-size:17px}
+.tool p{color:#aaa;font-size:13px}
+#result{
+ margin-top:25px;
+ background:#211c31;
+ padding:20px;
+ border-radius:12px;
+ min-height:100px;
+ white-space:pre-wrap;
+}
+textarea{
+ width:100%;
+ min-height:90px;
+ background:#191629;
+ color:white;
+ border:1px solid #665080;
+ border-radius:8px;
+ padding:12px;
+ margin-top:15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">✦ Genius AI Assistant</div>
+ <div class="badge">FREE PLAN</div>
+</header>
+
+<main>
+<h1>Welcome to Genius AI Assistant 🚀</h1>
+<p class="subtitle">Your smart AI-powered Shopify business assistant.</p>
+
+<div class="plans">
+ <div class="plan">
+  <h2>Free Plan</h2>
+  <h3>$0 / month</h3>
+  <p>Basic AI tools and limited usage.</p>
+  <button>Current Plan</button>
+ </div>
+
+ <div class="plan">
+  <h2>Premium Plan</h2>
+  <h3>Coming Soon</h3>
+  <p>Advanced AI tools and more features.</p>
+  <button>Explore Premium</button>
+ </div>
+</div>
+
+<h2>AI Tools</h2>
+
+<div class="grid">
+
+<div class="tool">
+<h3>📝 Product Description</h3>
+<p>Create product descriptions.</p>
+<button onclick="generate('description')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>🔍 SEO Optimizer</h3>
+<p>Improve product SEO.</p>
+<button onclick="generate('seo')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>✨ Product Title</h3>
+<p>Generate attractive titles.</p>
+<button onclick="generate('title')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>📢 Marketing Content</h3>
+<p>Create marketing content.</p>
+<button onclick="generate('marketing')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>🌍 Translation</h3>
+<p>Translate your content.</p>
+<button onclick="generate('translation')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>💬 Customer Support</h3>
+<p>Create customer replies.</p>
+<button onclick="generate('support')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>🖼️ AI Image Generator</h3>
+<p>Prepare image prompts.</p>
+<button onclick="generate('image')">Open Tool</button>
+</div>
+
+<div class="tool">
+<h3>📊 Store Analysis</h3>
+<p>Analyze your store.</p>
+<button onclick="generate('analysis')">Open Tool</button>
+</div>
+
+</div>
+
+<div id="result">
+<h2>AI Workspace</h2>
+<p>Select an AI tool to get started.</p>
+</div>
+
+</main>
+
+<script>
+function generate(type){
+ const names={
+ description:"Product Description",
+ seo:"SEO Optimizer",
+ title:"Product Title",
+ marketing:"Marketing Content",
+ translation:"Translation",
+ support:"Customer Support",
+ image:"AI Image Generator",
+ analysis:"Store Analysis"
+ };
+
+ document.getElementById("result").innerHTML=`
+ <h2>${names[type]}</h2>
+ <textarea id="input" placeholder="Enter your product details or text here..."></textarea>
+ <br><br>
+ <button onclick="demo('${type}')">Generate</button>
+ <p id="output"></p>`;
+}
+
+function demo(type){
+ const input=document.getElementById("input").value;
+ if(!input.trim()){
+  alert("Please enter some details first.");
+  return;
+ }
+ document.getElementById("output").innerText=
+ "Your request is ready: "+input+
+ "\n\nAI API connection is required for real AI-generated results.";
+}
+</script>
+
+</body>
+</html>
