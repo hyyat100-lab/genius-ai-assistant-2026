@@ -6,95 +6,150 @@
 <title>Genius AI Assistant</title>
 
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#0b0b16;
- color:white;
+* {
+  box-sizing: border-box;
 }
-header{
- background:#171329;
- padding:22px;
- text-align:center;
- border-bottom:1px solid #40316c;
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b0b16;
+  color: white;
 }
-header h1{margin:0;color:#b99aff}
-header p{color:#bbb;font-size:14px}
-.container{max-width:1100px;margin:auto;padding:18px}
-.plans{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
- gap:15px;
+
+header {
+  background: #171329;
+  padding: 22px;
+  text-align: center;
+  border-bottom: 1px solid #40316c;
 }
-.plan{
- background:#19152b;
- border:1px solid #6546a5;
- border-radius:14px;
- padding:20px;
- text-align:center;
+
+header h1 {
+  margin: 0;
+  color: #b99aff;
 }
-.plan h2{color:#c5a8ff}
-.price{font-size:28px;font-weight:bold}
-.tools{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
- gap:14px;
- margin-top:25px;
+
+header p {
+  color: #bbb;
+  font-size: 14px;
 }
-.card{
- background:#171528;
- border:1px solid #393052;
- padding:20px;
- border-radius:14px;
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 18px;
 }
-.card h3{color:#c6aaff}
-button{
- background:linear-gradient(90deg,#7042c5,#a05be9);
- color:white;
- border:0;
- border-radius:8px;
- padding:12px 18px;
- cursor:pointer;
- font-weight:bold;
- width:100%;
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 15px;
 }
-button:hover{opacity:.85}
-#workspace{
- display:none;
- background:#19152b;
- padding:20px;
- border-radius:14px;
- margin-top:25px;
- border:1px solid #7953bd;
+
+.plan {
+  background: #19152b;
+  border: 1px solid #6546a5;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
 }
-textarea,input{
- width:100%;
- padding:13px;
- border-radius:8px;
- border:1px solid #51436c;
- background:#0d0c18;
- color:white;
- margin:10px 0;
+
+.plan h2 {
+  color: #c5a8ff;
 }
-textarea{min-height:130px;resize:vertical}
-#output{
- white-space:pre-wrap;
- line-height:1.6;
- background:#0d0c18;
- padding:15px;
- border-radius:8px;
- margin-top:15px;
+
+.price {
+  font-size: 28px;
+  font-weight: bold;
 }
-footer{text-align:center;color:#999;padding:25px;font-size:13px}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 25px;
+}
+
+.card {
+  background: #171528;
+  border: 1px solid #393052;
+  padding: 20px;
+  border-radius: 14px;
+}
+
+.card h3 {
+  color: #c6aaff;
+}
+
+button {
+  background: linear-gradient(90deg, #7042c5, #a05be9);
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: bold;
+  width: 100%;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#workspace {
+  display: none;
+  background: #19152b;
+  padding: 20px;
+  border-radius: 14px;
+  margin-top: 25px;
+  border: 1px solid #7953bd;
+}
+
+textarea,
+input {
+  width: 100%;
+  padding: 13px;
+  border-radius: 8px;
+  border: 1px solid #51436c;
+  background: #0d0c18;
+  color: white;
+  margin: 10px 0;
+}
+
+textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+#output {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  background: #0d0c18;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  color: #999;
+  padding: 25px;
+  font-size: 13px;
+}
 </style>
 </head>
 
 <body>
 
 <header>
-<h1>✨ Genius AI Assistant</h1>
-<p>Your Smart AI Partner for Shopify Business</p>
+  <h1>✨ Genius AI Assistant</h1>
+  <p>Your Smart AI Partner for Shopify Business</p>
 </header>
 
 <div class="container">
@@ -102,195 +157,376 @@ footer{text-align:center;color:#999;padding:25px;font-size:13px}
 <h2>Choose Your Plan</h2>
 
 <div class="plans">
- <div class="plan">
-  <h2>Free Plan</h2>
-  <div class="price">$0</div>
-  <p>Basic AI tools</p>
-  <p>Limited usage</p>
-  <p>Perfect for beginners</p>
- </div>
 
- <div class="plan">
-  <h2>Premium Plan</h2>
-  <div class="price">$19/month</div>
-  <p>Advanced AI tools</p>
-  <p>More usage</p>
-  <p>For growing businesses</p>
-  <button onclick="alert('Premium subscription will be available after Shopify billing integration.')">Premium Features</button>
- </div>
+  <div class="plan">
+    <h2>Free Plan</h2>
+    <div class="price">$0</div>
+    <p>Basic AI tools</p>
+    <p>Limited usage</p>
+    <p>Perfect for beginners</p>
+  </div>
+
+  <div class="plan">
+    <h2>Premium Plan</h2>
+    <div class="price">$19/month</div>
+    <p>Advanced AI tools</p>
+    <p>More usage</p>
+    <p>For growing businesses</p>
+    <button onclick="alert('Premium subscription will be available after Shopify billing integration.')">
+      Premium Features
+    </button>
+  </div>
+
 </div>
 
 <h2>AI Tools</h2>
 
 <div class="tools">
 
-<div class="card">
-<h3>📝 Product Description</h3>
-<p>Create professional product descriptions.</p>
-<button onclick="openTool('description')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>📝 Product Description</h3>
+    <p>Create professional product descriptions.</p>
+    <button onclick="openTool('description')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>🔍 SEO Optimizer</h3>
-<p>Improve product SEO and keywords.</p>
-<button onclick="openTool('seo')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>🔍 SEO Optimizer</h3>
+    <p>Improve product SEO and keywords.</p>
+    <button onclick="openTool('seo')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>🏷️ Product Title</h3>
-<p>Generate attractive product titles.</p>
-<button onclick="openTool('title')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>🏷️ Product Title</h3>
+    <p>Generate attractive product titles.</p>
+    <button onclick="openTool('title')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>📢 Marketing Tagline</h3>
-<p>Create powerful marketing content.</p>
-<button onclick="openTool('marketing')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>📢 Marketing Tagline</h3>
+    <p>Create powerful marketing content.</p>
+    <button onclick="openTool('marketing')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>🌍 Translation</h3>
-<p>Translate your product content.</p>
-<button onclick="openTool('translation')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>🌍 Translation</h3>
+    <p>Translate your product content.</p>
+    <button onclick="openTool('translation')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>💬 Customer Support</h3>
-<p>Generate customer support replies.</p>
-<button onclick="openTool('support')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>💬 Customer Support</h3>
+    <p>Generate customer support replies.</p>
+    <button onclick="openTool('support')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>🖼️ AI Image Generator</h3>
-<p>Create professional product image prompts.</p>
-<button onclick="openTool('image')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>🖼️ AI Image Generator</h3>
+    <p>Create professional product image prompts.</p>
+    <button onclick="openTool('image')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>📊 Store Analysis</h3>
-<p>Analyze your store information.</p>
-<button onclick="openTool('analysis')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>📊 Store Analysis</h3>
+    <p>Analyze your store information.</p>
+    <button onclick="openTool('analysis')">Open Tool</button>
+  </div>
 
-<div class="card">
-<h3>🎙️ AI Voice</h3>
-<p>Voice generation integration coming soon.</p>
-<button onclick="alert('AI Voice integration is coming soon.')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>🎙️ AI Voice</h3>
+    <p>Voice generation integration coming soon.</p>
+    <button onclick="alert('AI Voice integration is coming soon.')">
+      Open Tool
+    </button>
+  </div>
 
-<div class="card">
-<h3>📸 Select & AI Photo</h3>
-<p>AI photo editing integration coming soon.</p>
-<button onclick="alert('AI Photo integration is coming soon.')">Open Tool</button>
-</div>
+  <div class="card">
+    <h3>📸 Select & AI Photo</h3>
+    <p>AI photo editing integration coming soon.</p>
+    <button onclick="alert('AI Photo integration is coming soon.')">
+      Open Tool
+    </button>
+  </div>
 
 </div>
 
 <div id="workspace">
-<h2 id="toolTitle">AI Tool</h2>
-<p id="toolDescription"></p>
-<textarea id="userInput" placeholder="Enter your product details here..."></textarea>
-<button id="generateButton" onclick="generateAI()">Generate with AI</button>
-<div id="output"></div>
+
+  <h2 id="toolTitle">AI Tool</h2>
+
+  <p id="toolDescription"></p>
+
+  <textarea
+    id="userInput"
+    placeholder="Enter your product details here..."
+  ></textarea>
+
+  <button id="generateButton" onclick="generateAI()">
+    Generate with AI
+  </button>
+
+  <div id="output"></div>
+
 </div>
 
 </div>
 
 <footer>
-Genius AI Assistant © 2026
+  Genius AI Assistant © 2026
 </footer>
 
 <script>
+
 let currentTool = "";
 
 const prompts = {
- description: "Write a professional, attractive and persuasive Shopify product description. Include benefits and features.",
- seo: "Optimize this Shopify product for SEO. Give SEO title, meta description, keywords and suggestions.",
- title: "Generate 10 attractive and SEO-friendly Shopify product titles.",
- marketing: "Create attractive marketing taglines and promotional content for this product.",
- translation: "Translate the following content into the language requested by the user.",
- support: "Write a polite, professional and helpful customer support reply.",
- image: "Create a detailed professional AI image generation prompt for this product. Include background, lighting and photography style.",
- analysis: "Analyze this Shopify store information. Give strengths, weaknesses and practical improvement suggestions."
+
+  description: `Write a professional Shopify product description using ONLY facts explicitly provided by the user.
+
+IMPORTANT RULES:
+1. Never invent product materials, brand names, dimensions, colors, warranty, certifications, RFID protection, waterproof features or specifications.
+2. Never make unsupported guarantees or exaggerated claims.
+3. Never create fake discounts, prices or special offers.
+4. Never use placeholders such as [Brand Name] or [Number].
+5. If important information is missing, simply leave it out.
+6. Do not assume that a product is handmade, genuine leather or premium quality unless the user confirms it.
+7. Use clear, natural and persuasive language.
+8. Do not add facts that are not present in the user's information.
+
+FORMAT:
+- SEO-friendly product heading
+- Short introduction
+- Key features based only on provided facts
+- Customer benefits based on those features
+- Specifications only if provided
+- Friendly call to action without false urgency
+
+Return a polished, ready-to-use Shopify product description.`,
+
+  seo: `Optimize this Shopify product for SEO.
+
+Use only facts provided by the user.
+Do not invent product features or specifications.
+Avoid unrealistic SEO promises.
+
+Provide:
+1. SEO title
+2. Meta description
+3. Relevant keywords
+4. Suggested URL handle
+5. Heading suggestions
+6. Image alt text
+7. Practical SEO improvements
+
+Keep the recommendations accurate and relevant.`,
+
+  title: `Generate 10 attractive and SEO-friendly Shopify product titles.
+
+Rules:
+1. Use only product facts supplied by the user.
+2. Never invent materials, features, brand names or specifications.
+3. Keep titles clear and natural.
+4. Aim for approximately 60 characters or fewer where possible.
+5. Do not make unsupported claims.
+
+Provide 10 different title options.`,
+
+  marketing: `Create attractive marketing taglines and promotional content for this product.
+
+Rules:
+1. Use only verified information provided by the user.
+2. Never invent discounts, prices, warranties or product features.
+3. Do not make false guarantees.
+4. Avoid exaggerated or misleading claims.
+
+Provide:
+- 5 marketing taglines
+- 3 promotional headlines
+- 1 Facebook promotional caption
+- 1 Instagram caption
+- Relevant hashtags
+- Friendly calls to action
+
+Make the content persuasive, natural and honest.`,
+
+  translation: `Translate the user's supplied content into the requested target language.
+
+Rules:
+1. Preserve the original meaning.
+2. Do not add new information.
+3. Do not mix languages.
+4. Use natural and grammatically correct language.
+5. Preserve product names and technical terms where appropriate.
+6. If the target language is missing, ask the user to specify it.
+
+Return only the translated content.`,
+
+  support: `Write a polite, professional and helpful customer support reply.
+
+Rules:
+1. Do not pretend to check live orders or shipping information.
+2. Do not invent order status, delivery dates or refunds.
+3. Ask for necessary details when information is missing.
+4. Be friendly, clear and helpful.
+
+Return a ready-to-send customer support reply.`,
+
+  image: `Create a detailed professional AI image generation prompt for this product.
+
+Use only the product details provided by the user.
+Do not change the product's actual appearance or invent features.
+
+Include:
+- Product appearance
+- Background
+- Lighting
+- Camera angle
+- Photography style
+- Composition
+- Image quality
+
+Return an image-generation prompt, not an actual image.`,
+
+  analysis: `Analyze the Shopify store information provided by the user.
+
+Rules:
+1. Base the analysis only on supplied information.
+2. Do not pretend to access live Shopify store data.
+3. Do not invent sales, traffic, products or customer statistics.
+4. Clearly identify missing information.
+5. Give practical recommendations based on available facts.
+
+Provide:
+- Strengths
+- Weaknesses
+- Opportunities
+- Possible risks
+- Practical improvement suggestions
+
+Keep the analysis realistic and useful.`
+
 };
 
-function openTool(type){
- currentTool = type;
+function openTool(type) {
 
- const titles = {
-  description:"Product Description Generator",
-  seo:"SEO Optimizer",
-  title:"Product Title Generator",
-  marketing:"Marketing Content Generator",
-  translation:"AI Translation",
-  support:"Customer Support Assistant",
-  image:"AI Image Prompt Generator",
-  analysis:"Store Analysis"
- };
+  currentTool = type;
 
- document.getElementById("toolTitle").innerText = titles[type];
- document.getElementById("toolDescription").innerText = "Enter your information below and let AI help you.";
- document.getElementById("userInput").value = "";
- document.getElementById("output").innerText = "";
+  const titles = {
+    description: "Product Description Generator",
+    seo: "SEO Optimizer",
+    title: "Product Title Generator",
+    marketing: "Marketing Content Generator",
+    translation: "AI Translation",
+    support: "Customer Support Assistant",
+    image: "AI Image Prompt Generator",
+    analysis: "Store Analysis"
+  };
 
- if(type === "translation"){
-  document.getElementById("userInput").placeholder = "Enter text and target language. Example: Translate into Urdu...";
- }else if(type === "analysis"){
-  document.getElementById("userInput").placeholder = "Enter your store details, products, sales or business information...";
- }else{
-  document.getElementById("userInput").placeholder = "Enter your product or business details...";
- }
+  document.getElementById("toolTitle").innerText = titles[type];
 
- document.getElementById("workspace").style.display = "block";
- document.getElementById("workspace").scrollIntoView({behavior:"smooth"});
-}
+  document.getElementById("toolDescription").innerText =
+    "Enter your information below and let AI help you.";
 
-async function generateAI(){
+  document.getElementById("userInput").value = "";
 
- const input = document.getElementById("userInput").value.trim();
- const output = document.getElementById("output");
- const button = document.getElementById("generateButton");
+  document.getElementById("output").innerText = "";
 
- if(!input){
-  alert("Please enter your information first.");
-  return;
- }
+  if (type === "translation") {
 
- button.disabled = true;
- button.innerText = "Please wait...";
- output.innerText = "✨ Genius AI is working...";
+    document.getElementById("userInput").placeholder =
+      "Enter text and target language. Example: Translate into Urdu...";
 
- try{
+  } else if (type === "analysis") {
 
-  const response = await fetch("/generate",{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({
-    prompt: prompts[currentTool] + "\n\nUser information:\n" + input
-   })
-  });
+    document.getElementById("userInput").placeholder =
+      "Enter your store details, products, sales or business information...";
 
-  const data = await response.json();
+  } else if (type === "support") {
 
-  if(!response.ok){
-   throw new Error(data.error || "AI request failed");
+    document.getElementById("userInput").placeholder =
+      "Enter the customer's question and available order information...";
+
+  } else {
+
+    document.getElementById("userInput").placeholder =
+      "Enter your product or business details...";
+
   }
 
-  output.innerText = data.result || "No response received.";
+  document.getElementById("workspace").style.display = "block";
 
- }catch(error){
+  document.getElementById("workspace").scrollIntoView({
+    behavior: "smooth"
+  });
 
-  output.innerText = "Error: " + error.message;
-
- }finally{
-
-  button.disabled = false;
-  button.innerText = "Generate with AI";
-
- }
 }
+
+async function generateAI() {
+
+  const input = document.getElementById("userInput").value.trim();
+
+  const output = document.getElementById("output");
+
+  const button = document.getElementById("generateButton");
+
+  if (!currentTool || !prompts[currentTool]) {
+    alert("Please select an AI tool first.");
+    return;
+  }
+
+  if (!input) {
+    alert("Please enter your information first.");
+    return;
+  }
+
+  button.disabled = true;
+
+  button.innerText = "Please wait...";
+
+  output.innerText = "✨ Genius AI is working...";
+
+  try {
+
+    const response = await fetch("/generate", {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+
+        prompt:
+          prompts[currentTool] +
+          "\n\nUser information:\n" +
+          input
+
+      })
+
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    output.innerText = data.result || "No response received.";
+
+  } catch (error) {
+
+    output.innerText = "Error: " + error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+    button.innerText = "Generate with AI";
+
+  }
+
+}
+
 </script>
 
 </body>
