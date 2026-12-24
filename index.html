@@ -1,84 +1,174 @@
+?variant="standard" id="63821"}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Genius AI Assistant</title>
+<meta name="theme-color" content="#0b0b16">
+
+<title>Genius AI Assistant - Shopify AI Tools</title>
+
+<meta name="description" content="Genius AI Assistant helps Shopify merchants create product descriptions, SEO content, marketing copy, translations and more with AI.">
 
 <style>
 * {
   box-sizing: border-box;
 }
 
+:root {
+  --bg: #0b0b16;
+  --panel: #171528;
+  --panel2: #201a36;
+  --purple: #a05be9;
+  --light: #c6aaff;
+  --border: #393052;
+  --text: #ffffff;
+  --muted: #aaa5b8;
+  --success: #55d6a0;
+  --danger: #ff7777;
+}
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #0b0b16;
-  color: white;
+  background: var(--bg);
+  color: var(--text);
 }
 
 header {
-  background: #171329;
-  padding: 22px;
+  background: linear-gradient(135deg, #171329, #302052);
+  padding: 30px 16px;
   text-align: center;
   border-bottom: 1px solid #40316c;
 }
 
 header h1 {
   margin: 0;
-  color: #b99aff;
+  color: var(--light);
+  font-size: clamp(25px, 5vw, 36px);
 }
 
 header p {
-  color: #bbb;
+  color: #c4bfd0;
   font-size: 14px;
+  margin-bottom: 0;
 }
 
 .container {
-  max-width: 1100px;
+  max-width: 1150px;
   margin: auto;
-  padding: 18px;
+  padding: 20px;
+}
+
+.section-heading {
+  color: var(--light);
+  margin-top: 30px;
+  margin-bottom: 16px;
+}
+
+.intro {
+  background: linear-gradient(120deg, #21183b, #171528);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 25px;
+}
+
+.intro h2 {
+  margin-top: 0;
+  color: var(--light);
+}
+
+.intro p {
+  color: var(--muted);
+  line-height: 1.6;
 }
 
 .plans {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 15px;
+  gap: 16px;
 }
 
 .plan {
-  background: #19152b;
+  background: var(--panel);
   border: 1px solid #6546a5;
   border-radius: 14px;
-  padding: 20px;
+  padding: 22px;
   text-align: center;
 }
 
+.plan.featured {
+  border: 2px solid var(--purple);
+  background: linear-gradient(150deg, #25183e, #171528);
+}
+
 .plan h2 {
-  color: #c5a8ff;
+  color: var(--light);
 }
 
 .price {
-  font-size: 28px;
+  font-size: 29px;
   font-weight: bold;
+  margin: 12px 0;
+}
+
+.plan p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 10px;
+  background: #38265a;
+  color: #d7c1ff;
+  border-radius: 20px;
+  font-size: 11px;
+  margin-bottom: 8px;
 }
 
 .tools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-top: 25px;
+  gap: 15px;
 }
 
 .card {
-  background: #171528;
-  border: 1px solid #393052;
+  background: var(--panel);
+  border: 1px solid var(--border);
   padding: 20px;
   border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  transition: transform .2s, border-color .2s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--purple);
 }
 
 .card h3 {
-  color: #c6aaff;
+  color: var(--light);
+  margin-top: 0;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.status {
+  font-size: 11px;
+  color: var(--success);
+  margin-bottom: 12px;
+}
+
+.status.soon {
+  color: #e6c27a;
 }
 
 button {
@@ -86,61 +176,162 @@ button {
   color: white;
   border: 0;
   border-radius: 8px;
-  padding: 12px 18px;
+  padding: 12px 17px;
   cursor: pointer;
   font-weight: bold;
   width: 100%;
+  font-size: 14px;
+  transition: opacity .2s;
 }
 
 button:hover {
-  opacity: 0.85;
+  opacity: .85;
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: .55;
   cursor: not-allowed;
+}
+
+.secondary-btn {
+  background: #302747;
+  border: 1px solid #574574;
 }
 
 #workspace {
   display: none;
-  background: #19152b;
-  padding: 20px;
-  border-radius: 14px;
-  margin-top: 25px;
+  background: var(--panel);
+  padding: 22px;
+  border-radius: 15px;
+  margin-top: 30px;
   border: 1px solid #7953bd;
+  scroll-margin-top: 15px;
+}
+
+.workspace-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.workspace-top h2 {
+  color: var(--light);
+  margin: 0;
+}
+
+#toolDescription {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+label {
+  display: block;
+  margin-top: 16px;
+  color: #ded5f2;
+  font-size: 14px;
+  font-weight: bold;
 }
 
 textarea,
 input {
   width: 100%;
-  padding: 13px;
+  padding: 14px;
   border-radius: 8px;
   border: 1px solid #51436c;
   background: #0d0c18;
   color: white;
-  margin: 10px 0;
+  margin: 9px 0;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
 }
 
 textarea {
-  min-height: 130px;
+  min-height: 155px;
   resize: vertical;
+  line-height: 1.5;
+}
+
+textarea:focus,
+input:focus {
+  outline: 2px solid #8854d1;
+  border-color: #a05be9;
+}
+
+.input-help {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 0;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 #output {
   white-space: pre-wrap;
-  line-height: 1.6;
+  line-height: 1.7;
   background: #0d0c18;
-  padding: 15px;
-  border-radius: 8px;
+  padding: 17px;
+  border-radius: 9px;
   margin-top: 15px;
   overflow-wrap: anywhere;
+  border: 1px solid #393052;
+  min-height: 60px;
+}
+
+.output-heading {
+  color: var(--light);
+  margin-top: 24px;
+}
+
+.output-actions {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+#message {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#message.error {
+  color: var(--danger);
+}
+
+#message.success {
+  color: var(--success);
 }
 
 footer {
   text-align: center;
   color: #999;
-  padding: 25px;
+  padding: 30px 15px;
   font-size: 13px;
+  border-top: 1px solid #29243a;
+  margin-top: 35px;
+}
+
+@media(max-width: 500px) {
+  .container {
+    padding: 14px;
+  }
+
+  #workspace {
+    padding: 16px;
+  }
+
+  .action-row,
+  .output-actions {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
 </head>
@@ -154,7 +345,16 @@ footer {
 
 <div class="container">
 
-<h2>Choose Your Plan</h2>
+<section class="intro">
+  <h2>Grow Your Shopify Business with AI</h2>
+  <p>
+    Create product descriptions, improve SEO, generate marketing content,
+    translate product information and manage customer communication
+    with the help of AI.
+  </p>
+</section>
+
+<h2 class="section-heading">Choose Your Plan</h2>
 
 <div class="plans">
 
@@ -164,86 +364,98 @@ footer {
     <p>Basic AI tools</p>
     <p>Limited usage</p>
     <p>Perfect for beginners</p>
+    <span class="badge">Free access</span>
   </div>
 
-  <div class="plan">
+  <div class="plan featured">
+    <span class="badge">Premium</span>
     <h2>Premium Plan</h2>
     <div class="price">$19/month</div>
     <p>Advanced AI tools</p>
     <p>More usage</p>
     <p>For growing businesses</p>
-    <button onclick="alert('Premium subscription will be available after Shopify billing integration.')">
+    <button onclick="showBillingNotice()">
       Premium Features
     </button>
   </div>
 
 </div>
 
-<h2>AI Tools</h2>
+<h2 class="section-heading">AI Tools</h2>
 
 <div class="tools">
 
   <div class="card">
     <h3>📝 Product Description</h3>
-    <p>Create professional product descriptions.</p>
+    <p>Create professional and attractive Shopify product descriptions.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('description')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>🔍 SEO Optimizer</h3>
-    <p>Improve product SEO and keywords.</p>
+    <p>Improve product SEO titles, meta descriptions and keywords.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('seo')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>🏷️ Product Title</h3>
-    <p>Generate attractive product titles.</p>
+    <p>Generate attractive and search-friendly product titles.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('title')">Open Tool</button>
   </div>
 
   <div class="card">
-    <h3>📢 Marketing Tagline</h3>
-    <p>Create powerful marketing content.</p>
+    <h3>📢 Marketing Content</h3>
+    <p>Create marketing taglines, social captions and promotional copy.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('marketing')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>🌍 Translation</h3>
-    <p>Translate your product content.</p>
+    <p>Translate product information into different languages.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('translation')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>💬 Customer Support</h3>
-    <p>Generate customer support replies.</p>
+    <p>Generate polite, helpful and professional customer replies.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('support')">Open Tool</button>
   </div>
 
   <div class="card">
-    <h3>🖼️ AI Image Generator</h3>
-    <p>Create professional product image prompts.</p>
+    <h3>🖼️ AI Image Prompt Generator</h3>
+    <p>Create detailed prompts for professional product images.</p>
+    <span class="status">● Prompt generator</span>
     <button onclick="openTool('image')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>📊 Store Analysis</h3>
-    <p>Analyze your store information.</p>
+    <p>Review your store information and get practical business suggestions.</p>
+    <span class="status">● AI tool</span>
     <button onclick="openTool('analysis')">Open Tool</button>
   </div>
 
   <div class="card">
     <h3>🎙️ AI Voice</h3>
-    <p>Voice generation integration coming soon.</p>
-    <button onclick="alert('AI Voice integration is coming soon.')">
-      Open Tool
+    <p>AI voice generation is not available yet.</p>
+    <span class="status soon">● Coming Soon</span>
+    <button class="secondary-btn" onclick="comingSoon('AI Voice')">
+      Coming Soon
     </button>
   </div>
 
   <div class="card">
     <h3>📸 Select & AI Photo</h3>
-    <p>AI photo editing integration coming soon.</p>
-    <button onclick="alert('AI Photo integration is coming soon.')">
-      Open Tool
+    <p>AI photo editing is not available yet.</p>
+    <span class="status soon">● Coming Soon</span>
+    <button class="secondary-btn" onclick="comingSoon('Select & AI Photo')">
+      Coming Soon
     </button>
   </div>
 
@@ -251,20 +463,53 @@ footer {
 
 <div id="workspace">
 
-  <h2 id="toolTitle">AI Tool</h2>
+  <div class="workspace-top">
+    <h2 id="toolTitle">AI Tool</h2>
+    <button class="secondary-btn" style="width:auto" onclick="closeTool()">
+      Close ✕
+    </button>
+  </div>
 
-  <p id="toolDescription"></p>
+  <p id="toolDescription">
+    Enter your information below and let AI help you.
+  </p>
+
+  <label for="userInput">Your Information</label>
 
   <textarea
     id="userInput"
+    maxlength="12000"
     placeholder="Enter your product details here..."
+    oninput="updateCounter()"
   ></textarea>
 
-  <button id="generateButton" onclick="generateAI()">
-    Generate with AI
-  </button>
+  <p class="input-help">
+    Provide accurate information for better results.
+    <span id="counter">0 / 12000</span>
+  </p>
 
-  <div id="output"></div>
+  <div class="action-row">
+    <button id="generateButton" onclick="generateAI()">
+      ✨ Generate with AI
+    </button>
+
+    <button class="secondary-btn" onclick="clearInput()">
+      Clear Input
+    </button>
+  </div>
+
+  <p id="message" aria-live="polite"></p>
+
+  <h3 class="output-heading">AI Result</h3>
+
+  <div id="output" aria-live="polite">
+    Your AI result will appear here.
+  </div>
+
+  <div class="output-actions" id="outputActions">
+    <button onclick="copyOutput()">📋 Copy Result</button>
+    <button class="secondary-btn" onclick="downloadOutput()">⬇ Download Result</button>
+  </div>
 
 </div>
 
@@ -272,6 +517,8 @@ footer {
 
 <footer>
   Genius AI Assistant © 2026
+  <br><br>
+  Built to help Shopify businesses work smarter.
 </footer>
 
 <script>
@@ -280,17 +527,16 @@ let currentTool = "";
 
 const prompts = {
 
-  description: `Write a professional Shopify product description using ONLY facts explicitly provided by the user.
+description: `Write a professional Shopify product description using ONLY facts explicitly provided by the user.
 
 IMPORTANT RULES:
-1. Never invent product materials, brand names, dimensions, colors, warranty, certifications, RFID protection, waterproof features or specifications.
-2. Never make unsupported guarantees or exaggerated claims.
-3. Never create fake discounts, prices or special offers.
-4. Never use placeholders such as [Brand Name] or [Number].
-5. If important information is missing, simply leave it out.
-6. Do not assume that a product is handmade, genuine leather or premium quality unless the user confirms it.
+1. Never invent materials, brand names, dimensions, colors, warranties, certifications or specifications.
+2. Never invent RFID protection, waterproof features or other unverified features.
+3. Never make unsupported guarantees or exaggerated claims.
+4. Never create fake discounts, prices or special offers.
+5. Never use placeholders such as [Brand Name] or [Number].
+6. If information is missing, simply leave it out.
 7. Use clear, natural and persuasive language.
-8. Do not add facts that are not present in the user's information.
 
 FORMAT:
 - SEO-friendly product heading
@@ -302,43 +548,45 @@ FORMAT:
 
 Return a polished, ready-to-use Shopify product description.`,
 
-  seo: `Optimize this Shopify product for SEO.
+seo: `Optimize this Shopify product for SEO using only facts provided by the user.
 
-Use only facts provided by the user.
 Do not invent product features or specifications.
-Avoid unrealistic SEO promises.
+Do not promise search ranking improvements.
+Do not use irrelevant keywords.
 
 Provide:
-1. SEO title
-2. Meta description
-3. Relevant keywords
+1. SEO title (aim for 50-60 characters)
+2. Meta description (aim for 140-160 characters)
+3. Relevant target keywords
 4. Suggested URL handle
 5. Heading suggestions
 6. Image alt text
 7. Practical SEO improvements
 
-Keep the recommendations accurate and relevant.`,
+Keep recommendations realistic, accurate and relevant.`,
 
-  title: `Generate 10 attractive and SEO-friendly Shopify product titles.
+title: `Generate 10 attractive and SEO-friendly Shopify product titles.
 
-Rules:
-1. Use only product facts supplied by the user.
+RULES:
+1. Use only facts supplied by the user.
 2. Never invent materials, features, brand names or specifications.
 3. Keep titles clear and natural.
 4. Aim for approximately 60 characters or fewer where possible.
 5. Do not make unsupported claims.
+6. Do not repeat the same title with minor changes.
 
-Provide 10 different title options.`,
+Provide 10 different title options with their character counts.`,
 
-  marketing: `Create attractive marketing taglines and promotional content for this product.
+marketing: `Create attractive marketing taglines and promotional content for this product.
 
-Rules:
+RULES:
 1. Use only verified information provided by the user.
 2. Never invent discounts, prices, warranties or product features.
-3. Do not make false guarantees.
-4. Avoid exaggerated or misleading claims.
+3. Never make false guarantees.
+4. Do not create fake urgency or misleading claims.
+5. Do not claim a discount unless the user provides one.
 
-Provide:
+PROVIDE:
 - 5 marketing taglines
 - 3 promotional headlines
 - 1 Facebook promotional caption
@@ -348,31 +596,34 @@ Provide:
 
 Make the content persuasive, natural and honest.`,
 
-  translation: `Translate the user's supplied content into the requested target language.
+translation: `Translate the user's supplied content into the requested target language.
 
-Rules:
+RULES:
 1. Preserve the original meaning.
 2. Do not add new information.
 3. Do not mix languages.
 4. Use natural and grammatically correct language.
 5. Preserve product names and technical terms where appropriate.
 6. If the target language is missing, ask the user to specify it.
+7. Check the final translation for accidental words from unrelated languages.
 
 Return only the translated content.`,
 
-  support: `Write a polite, professional and helpful customer support reply.
+support: `Write a polite, professional and helpful customer support reply.
 
-Rules:
+RULES:
 1. Do not pretend to check live orders or shipping information.
-2. Do not invent order status, delivery dates or refunds.
+2. Do not invent order status, delivery dates, refunds or tracking details.
 3. Ask for necessary details when information is missing.
-4. Be friendly, clear and helpful.
+4. Never promise a refund or replacement unless the user confirms it.
+5. Be friendly, clear and helpful.
+6. Return a ready-to-send customer support reply.`,
 
-Return a ready-to-send customer support reply.`,
+image: `Create a detailed professional AI image generation PROMPT for this product.
 
-  image: `Create a detailed professional AI image generation prompt for this product.
+IMPORTANT: Return a text prompt only. Do not claim that an actual image has been generated.
 
-Use only the product details provided by the user.
+Use only product details provided by the user.
 Do not change the product's actual appearance or invent features.
 
 Include:
@@ -384,79 +635,173 @@ Include:
 - Composition
 - Image quality
 
-Return an image-generation prompt, not an actual image.`,
+Return a ready-to-use image-generation prompt.`,
 
-  analysis: `Analyze the Shopify store information provided by the user.
+analysis: `Analyze the Shopify store information provided by the user.
 
-Rules:
+RULES:
 1. Base the analysis only on supplied information.
 2. Do not pretend to access live Shopify store data.
 3. Do not invent sales, traffic, products or customer statistics.
 4. Clearly identify missing information.
-5. Give practical recommendations based on available facts.
+5. Do not assume product costs, margins or customer behavior.
+6. Give practical recommendations based on available facts.
+7. Avoid arbitrary discounts or pricing recommendations without supporting information.
 
-Provide:
+PROVIDE:
 - Strengths
 - Weaknesses
 - Opportunities
 - Possible risks
 - Practical improvement suggestions
+- Important missing information
 
 Keep the analysis realistic and useful.`
 
 };
 
+const toolInfo = {
+
+description: {
+  title: "Product Description Generator",
+  description: "Create a professional description using your verified product information.",
+  placeholder: "Enter product name, features, material, size, color and other confirmed details..."
+},
+
+seo: {
+  title: "SEO Optimizer",
+  description: "Generate SEO titles, meta descriptions and keyword suggestions.",
+  placeholder: "Enter product name, description, features and target audience..."
+},
+
+title: {
+  title: "Product Title Generator",
+  description: "Generate 10 clear and attractive product title options.",
+  placeholder: "Enter product name, features, materials and important details..."
+},
+
+marketing: {
+  title: "Marketing Content Generator",
+  description: "Create taglines, promotional headlines and social media content.",
+  placeholder: "Enter product details, audience and any confirmed offer or discount..."
+},
+
+translation: {
+  title: "AI Translation",
+  description: "Enter your text and specify the language you want to translate it into.",
+  placeholder: "Example: Translate into French: This is my product description..."
+},
+
+support: {
+  title: "Customer Support Assistant",
+  description: "Generate a professional reply to your customer's question.",
+  placeholder: "Enter the customer's question and any confirmed order information..."
+},
+
+image: {
+  title: "AI Image Prompt Generator",
+  description: "Create a detailed prompt for an external image-generation tool.",
+  placeholder: "Describe your product, its appearance and the type of image you want..."
+},
+
+analysis: {
+  title: "Shopify Store Analysis",
+  description: "Get business suggestions based on the store information you provide.",
+  placeholder: "Enter your store niche, products, audience, prices, challenges and available business information..."
+}
+
+};
+
 function openTool(type) {
+
+  if (!prompts[type]) return;
 
   currentTool = type;
 
-  const titles = {
-    description: "Product Description Generator",
-    seo: "SEO Optimizer",
-    title: "Product Title Generator",
-    marketing: "Marketing Content Generator",
-    translation: "AI Translation",
-    support: "Customer Support Assistant",
-    image: "AI Image Prompt Generator",
-    analysis: "Store Analysis"
-  };
+  const info = toolInfo[type];
 
-  document.getElementById("toolTitle").innerText = titles[type];
+  document.getElementById("toolTitle").innerText = info.title;
 
   document.getElementById("toolDescription").innerText =
-    "Enter your information below and let AI help you.";
+    info.description;
 
   document.getElementById("userInput").value = "";
 
-  document.getElementById("output").innerText = "";
+  document.getElementById("userInput").placeholder =
+    info.placeholder;
 
-  if (type === "translation") {
+  document.getElementById("output").innerText =
+    "Your AI result will appear here.";
 
-    document.getElementById("userInput").placeholder =
-      "Enter text and target language. Example: Translate into Urdu...";
+  document.getElementById("outputActions").style.display = "none";
 
-  } else if (type === "analysis") {
+  document.getElementById("message").innerText = "";
 
-    document.getElementById("userInput").placeholder =
-      "Enter your store details, products, sales or business information...";
-
-  } else if (type === "support") {
-
-    document.getElementById("userInput").placeholder =
-      "Enter the customer's question and available order information...";
-
-  } else {
-
-    document.getElementById("userInput").placeholder =
-      "Enter your product or business details...";
-
-  }
+  document.getElementById("message").className = "";
 
   document.getElementById("workspace").style.display = "block";
+
+  updateCounter();
 
   document.getElementById("workspace").scrollIntoView({
     behavior: "smooth"
   });
+
+}
+
+function closeTool() {
+
+  document.getElementById("workspace").style.display = "none";
+
+  currentTool = "";
+
+}
+
+function clearInput() {
+
+  document.getElementById("userInput").value = "";
+
+  document.getElementById("output").innerText =
+    "Your AI result will appear here.";
+
+  document.getElementById("outputActions").style.display = "none";
+
+  document.getElementById("message").innerText = "";
+
+  updateCounter();
+
+}
+
+function updateCounter() {
+
+  const input = document.getElementById("userInput");
+
+  document.getElementById("counter").innerText =
+    input.value.length + " / 12000";
+
+}
+
+function showMessage(text, type) {
+
+  const message = document.getElementById("message");
+
+  message.innerText = text;
+
+  message.className = type || "";
+
+}
+
+function showBillingNotice() {
+
+  alert(
+    "Premium subscription is not active yet. Shopify billing integration is required before payments can be accepted."
+  );
+
+}
+
+function comingSoon(name) {
+
+  alert(name + " integration is coming soon and is not available yet.");
 
 }
 
@@ -468,21 +813,41 @@ async function generateAI() {
 
   const button = document.getElementById("generateButton");
 
+  const outputActions = document.getElementById("outputActions");
+
   if (!currentTool || !prompts[currentTool]) {
-    alert("Please select an AI tool first.");
+
+    showMessage("Please select an AI tool first.", "error");
+
     return;
+
   }
 
   if (!input) {
-    alert("Please enter your information first.");
+
+    showMessage("Please enter your information first.", "error");
+
     return;
+
+  }
+
+  if (input.length > 12000) {
+
+    showMessage("Your input is too long. Please shorten it.", "error");
+
+    return;
+
   }
 
   button.disabled = true;
 
-  button.innerText = "Please wait...";
+  button.innerText = "✨ Generating...";
 
-  output.innerText = "✨ Genius AI is working...";
+  outputActions.style.display = "none";
+
+  output.innerText = "✨ Genius AI is working. Please wait...";
+
+  showMessage("Connecting to AI...", "");
 
   try {
 
@@ -505,25 +870,137 @@ async function generateAI() {
 
     });
 
-    const data = await response.json();
+    let data;
 
-    if (!response.ok) {
-      throw new Error(data.error || "AI request failed");
+    try {
+
+      data = await response.json();
+
+    } catch {
+
+      throw new Error("The server returned an invalid response.");
+
     }
 
-    output.innerText = data.result || "No response received.";
+    if (!response.ok) {
+
+      throw new Error(
+        data.error || "AI request failed. Please try again."
+      );
+
+    }
+
+    if (!data.result || typeof data.result !== "string") {
+
+      throw new Error("No AI result received. Please try again.");
+
+    }
+
+    output.innerText = data.result;
+
+    outputActions.style.display = "grid";
+
+    showMessage("✓ Your AI result is ready.", "success");
 
   } catch (error) {
 
-    output.innerText = "Error: " + error.message;
+    output.innerText = "Unable to generate a result.\n\n" +
+      error.message;
+
+    showMessage(
+      "Please check your connection and try again.",
+      "error"
+    );
 
   } finally {
 
     button.disabled = false;
 
-    button.innerText = "Generate with AI";
+    button.innerText = "✨ Generate with AI";
 
   }
+
+}
+
+async function copyOutput() {
+
+  const text = document.getElementById("output").innerText;
+
+  if (!text || text === "Your AI result will appear here.") {
+
+    showMessage("There is no result to copy.", "error");
+
+    return;
+
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(text);
+
+    showMessage("✓ Result copied successfully.", "success");
+
+  } catch {
+
+    const temporary = document.createElement("textarea");
+
+    temporary.value = text;
+
+    document.body.appendChild(temporary);
+
+    temporary.select();
+
+    try {
+
+      document.execCommand("copy");
+
+      showMessage("✓ Result copied successfully.", "success");
+
+    } catch {
+
+      showMessage("Copy failed. Please select and copy the text manually.", "error");
+
+    }
+
+    temporary.remove();
+
+  }
+
+}
+
+function downloadOutput() {
+
+  const text = document.getElementById("output").innerText;
+
+  if (!text || text === "Your AI result will appear here.") {
+
+    showMessage("There is no result to download.", "error");
+
+    return;
+
+  }
+
+  const blob = new Blob([text], {
+    type: "text/plain;charset=utf-8"
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+
+  link.download = "genius-ai-result.txt";
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  link.remove();
+
+  URL.revokeObjectURL(url);
+
+  showMessage("✓ Result downloaded.", "success");
 
 }
 
