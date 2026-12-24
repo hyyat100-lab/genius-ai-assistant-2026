@@ -1,21 +1,37 @@
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
+
     if (request.method === "OPTIONS") {
       return new Response(null, {
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type"
-        }
+        status: 204,
+        headers: corsHeaders
       });
     }
 
     if (url.pathname === "/generate" && request.method === "POST") {
       try {
+        if (!env.GEMINI_API_KEY) {
+          return Response.json(
+            { error: "Gemini API key missing." },
+            { status: 500, headers: corsHeaders }
+          );
+        }
+
         const { prompt } = await request.json();
+
+        if (!prompt || typeof prompt !== "string") {
+          return Response.json(
+            { error: "Please enter a valid prompt." },
+            { status: 400, headers: corsHeaders }
+          );
+        }
 
         const response = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
@@ -33,17 +49,37 @@ export default {
 
         const data = await response.json();
 
-        return Response.json({
-          result: data.candidates?.[0]?.content?.parts?.[0]?.text || "AI response nahi mila."
-        }, {
-          headers: { "Access-Control-Allow-Origin": "*" }
-        });
+        if (!response.ok) {
+          return Response.json(
+            { error: data.error?.message || "Gemini API error." },
+            { status: response.status, headers: corsHeaders }
+          );
+        }
+
+        const result = data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("\n");
+
+        return Response.json(
+          { result: result || "AI response nahi mila." },
+          { headers: corsHeaders }
+        );
 
       } catch (error) {
-        return Response.json({ error: "AI request failed" }, { status: 500 });
+        return Response.json(
+          { error: error.message || "AI request failed." },
+          { status: 500, headers: corsHeaders }
+        );
       }
     }
 
-    return env.ASSETS.fetch(request);
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+
+    return new Response("Website assets binding missing.", {
+      status: 500,
+      headers: corsHeaders
+    });
   }
 };
