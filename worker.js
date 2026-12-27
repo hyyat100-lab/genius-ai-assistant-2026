@@ -31,6 +31,21 @@ export default {
       if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
         return json({ error: "Request must use application/json." }, 415);
       }
+
+      // Approximate per-IP protection against excessive public API usage.
+      if (!env.GENERATE_RATE_LIMITER) {
+        return json({ error: "API protection is not configured. Please try again later." }, 503);
+      }
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const { success } = await env.GENERATE_RATE_LIMITER.limit({ key: clientIp });
+        if (!success) {
+          return json({ error: "Too many requests. Please wait one minute and try again." }, 429);
+        }
+      } catch {
+        return json({ error: "API protection is temporarily unavailable. Please try again later." }, 503);
+      }
+
       if (!env.GEMINI_API_KEY) {
         return json({ error: "AI service is not configured. Please contact support." }, 500);
       }
