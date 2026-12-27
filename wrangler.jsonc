@@ -7,6 +7,16 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  "ratelimits": [
+    {
+      "name": "GENERATE_RATE_LIMITER",
+      "namespace_id": "784201",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
   "observability": {
     "logs": {
       "enabled": true,
