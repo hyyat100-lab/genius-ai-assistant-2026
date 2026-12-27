@@ -66,6 +66,13 @@ export default {
             ) {
               break;
             }
+
+            // Release the temporary upstream response before retrying.
+            try {
+              await upstreamResponse.body?.cancel();
+            } catch {
+              // Ignore cleanup errors; the retry remains useful.
+            }
           } catch (error) {
             lastNetworkError = error;
             if (attempt === 2) throw error;
