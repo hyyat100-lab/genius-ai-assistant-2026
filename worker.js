@@ -1,13 +1,18 @@
+const ALLOWED_METHODS = "GET, POST, OPTIONS";
+const MAX_PROMPT_LENGTH = 20000;
+const MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
+    const origin = request.headers.get("Origin");
+    const allowedOrigin = origin === url.origin ? origin : url.origin;
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
+      "Access-Control-Allow-Origin": allowedOrigin,
+      "Access-Control-Allow-Methods": ALLOWED_METHODS,
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Vary": "Origin"
     };
-
     const json = (body, status = 200) =>
       Response.json(body, { status, headers: corsHeaders });
 
@@ -15,7 +20,17 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    if (url.pathname === "/generate" && request.method === "POST") {
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ status: "ok", service: "Genius AI Assistant" });
+    }
+
+    if (url.pathname === "/generate") {
+      if (request.method !== "POST") {
+        return json({ error: "Use POST to generate an AI response." }, 405);
+      }
+      if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "Request must use application/json." }, 415);
+      }
       if (!env.GEMINI_API_KEY) {
         return json({ error: "AI service is not configured. Please contact support." }, 500);
       }
@@ -31,59 +46,45 @@ export default {
       if (typeof prompt !== "string" || !prompt.trim()) {
         return json({ error: "Please enter valid information before generating." }, 400);
       }
-
-      // Keep requests bounded so accidental or abusive oversized prompts are rejected.
-      if (prompt.length > 20000) {
+      if (prompt.length > MAX_PROMPT_LENGTH) {
         return json({ error: "Your request is too long. Please shorten it and try again." }, 413);
       }
 
       try {
-        const endpoint =
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+        let upstreamResponse = null;
+        let lastError = null;
 
-        let upstreamResponse;
-        let lastNetworkError;
-
-        // Retry only temporary upstream failures. This helps with intermittent overload
-        // and service errors without repeating normal validation or authentication errors.
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            upstreamResponse = await fetch(endpoint, {
+            upstreamResponse = await fetch(MODEL_ENDPOINT, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
                 "x-goog-api-key": env.GEMINI_API_KEY
               },
               body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                  temperature: 0.55,
+                  maxOutputTokens: 4096
+                }
               }),
               signal: AbortSignal.timeout(25000)
             });
 
-            if (
-              ![429, 500, 502, 503, 504].includes(upstreamResponse.status) ||
-              attempt === 2
-            ) {
-              break;
-            }
+            const retryable = [429, 500, 502, 503, 504].includes(upstreamResponse.status);
+            if (!retryable || attempt === 2) break;
 
-            // Release the temporary upstream response before retrying.
-            try {
-              await upstreamResponse.body?.cancel();
-            } catch {
-              // Ignore cleanup errors; the retry remains useful.
-            }
+            try { await upstreamResponse.body?.cancel(); } catch {}
           } catch (error) {
-            lastNetworkError = error;
+            lastError = error;
             if (attempt === 2) throw error;
           }
 
           await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
         }
 
-        if (!upstreamResponse) {
-          throw lastNetworkError || new Error("AI service temporarily unavailable.");
-        }
+        if (!upstreamResponse) throw lastError || new Error("AI service unavailable.");
 
         let data;
         try {
@@ -93,17 +94,11 @@ export default {
         }
 
         if (!upstreamResponse.ok) {
-          const temporary = [429, 500, 502, 503, 504].includes(upstreamResponse.status);
-          return json(
-            {
-              error: temporary
-                ? "The AI service is temporarily busy. Please try again in a moment."
-                : (data?.error?.message || "The AI service could not complete your request.")
-            },
-            upstreamResponse.status >= 400 && upstreamResponse.status < 600
-              ? upstreamResponse.status
-              : 502
-          );
+          const status = upstreamResponse.status;
+          const message = [429, 500, 502, 503, 504].includes(status)
+            ? "The AI service is temporarily busy. Please try again in a moment."
+            : "The AI service could not complete your request. Please check the service configuration.";
+          return json({ error: message }, status >= 400 && status < 600 ? status : 502);
         }
 
         const result = data?.candidates?.[0]?.content?.parts
@@ -112,23 +107,22 @@ export default {
           .trim();
 
         if (!result) {
-          return json(
-            { error: "The AI did not return a usable answer. Please try again." },
-            502
-          );
+          const reason = data?.promptFeedback?.blockReason;
+          return json({
+            error: reason
+              ? "The AI could not process this request. Please revise the wording and try again."
+              : "The AI did not return a usable answer. Please try again."
+          }, 502);
         }
 
         return json({ result });
       } catch (error) {
         const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
-        return json(
-          {
-            error: timedOut
-              ? "The AI request took too long. Please try again."
-              : "A temporary connection error occurred. Please try again."
-          },
-          502
-        );
+        return json({
+          error: timedOut
+            ? "The AI request took too long. Please try again."
+            : "A temporary connection error occurred. Please try again."
+        }, 502);
       }
     }
 
