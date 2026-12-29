@@ -19,7 +19,7 @@ textarea{width:100%;min-height:165px;padding:14px;border-radius:9px;border:1px s
 button{border:0;border-radius:8px;padding:12px 17px;font-size:14px;font-weight:700;cursor:pointer}.primary{background:linear-gradient(120deg,#955bdf,#bd83ff);color:white}.secondary{background:#38294d;color:white;margin-left:7px}.close-btn{float:right;background:#38294d;color:white}.primary:disabled{opacity:.55;cursor:wait}
 .status{color:#c8a4ff;margin-top:14px;font-size:14px;line-height:1.5}.status.error{color:#ffb4b4}
 .output{display:none;background:var(--bg);border:1px solid var(--line);padding:17px;border-radius:10px;margin-top:20px}.output h3{color:#c8a4ff;margin:0 0 12px}.output-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px}.output-actions{margin-top:14px}
-.notice{background:#241a37;border:1px solid var(--line);padding:16px;border-radius:11px;margin-top:30px;color:#c9bfd8;font-size:13px;line-height:1.7}
+.voice-controls{display:none;background:#211832;border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}.voice-controls label{display:block;color:#d9c8ef;font-size:13px;margin:10px 0 6px}.voice-controls select,.voice-controls input{width:100%;padding:11px;border-radius:8px;border:1px solid #51416a;background:var(--bg);color:#fff}.voice-controls input[type=range]{padding:0}.voice-help{font-size:12px;color:#b9afca;line-height:1.6;margin-top:10px}.voice-output{display:none;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.voice-output audio{width:100%;margin:8px 0}.voice-output a{display:inline-block;color:#e0caff;margin-top:8px}.notice{background:#241a37;border:1px solid var(--line);padding:16px;border-radius:11px;margin-top:30px;color:#c9bfd8;font-size:13px;line-height:1.7}
 footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f;font-size:12px}
 @media(max-width:600px){header{padding:17px}.container{width:94%}.workspace{padding:16px}.secondary{margin:8px 0 0}.hero{padding-top:38px}}
 </style>
@@ -38,7 +38,7 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <div class="tool-card" role="button" tabindex="0" data-tool="support"><div class="tool-icon">💬</div><h3>Customer Support</h3><p>Draft helpful and professional customer responses.</p></div>
 <div class="tool-card" role="button" tabindex="0" data-tool="image"><div class="tool-icon">🎨</div><h3>AI Image Prompt Generator</h3><p>Create detailed prompts for product photography tools.</p></div>
 <div class="tool-card" role="button" tabindex="0" data-tool="analysis"><div class="tool-icon">📊</div><h3>Store Analysis</h3><p>Review supplied store information and suggest improvements.</p></div>
-<div class="tool-card" role="button" tabindex="0" data-coming="voice"><div class="tool-icon">🎙️</div><h3>AI Voice</h3><p>Voice features for your business.</p><span class="coming">COMING SOON</span></div>
+<div class="tool-card" role="button" tabindex="0" data-tool="voice"><div class="tool-icon">🎙️</div><h3>AI Voice Studio</h3><p>Turn product text into downloadable voice audio.</p></div>
 <div class="tool-card" role="button" tabindex="0" data-coming="photo"><div class="tool-icon">🖼️</div><h3>Select &amp; AI Photo</h3><p>AI-powered product photo editing.</p><span class="coming">COMING SOON</span></div>
 </div>
 <section class="workspace" id="workspace" aria-live="polite">
@@ -47,6 +47,8 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <p class="workspace-intro" id="toolIntro">Enter your product or business information below. For translation, include the target languages.</p>
 <textarea id="userInput" maxlength="12000" placeholder="Enter product details, customer message, or store information..."></textarea>
 <div class="counter" id="counter">0 / 12000</div>
+<div class="voice-controls" id="voiceControls"><label for="voiceSelect">Voice / Language</label><select id="voiceSelect"><option value="ur-fasih">Urdu (Pakistan) — Fasih, Male</option><option value="ur-aegis">Urdu (Pakistan) — Aegis, Female</option><option value="en-joe">English (US) — Joe</option></select><label for="voiceSpeed">Speaking speed: <span id="voiceSpeedValue">1.00×</span></label><input id="voiceSpeed" type="range" min="0.80" max="1.25" step="0.05" value="1"><div class="voice-help">Free browser-based voice. First use par selected model download hoga (taqreeban 61–65 MB). Internet pehli loading ke liye zaroori hai.</div></div>
+<div class="voice-output" id="voiceOutput"><strong>Generated Voice</strong><audio id="voiceAudio" controls></audio><br><a id="voiceDownload" download="genius-ai-voice.wav">Download WAV audio</a></div>
 <button class="primary" id="generateBtn" type="button">Generate with AI</button><button class="secondary" id="clearBtn" type="button">Clear</button>
 <div class="status" id="status" role="status"></div>
 <div class="output" id="output"><h3>AI Generated Result</h3><div class="output-text" id="outputText"></div><div class="output-actions"><button class="primary" id="copyBtn" type="button">Copy</button><button class="secondary" id="downloadBtn" type="button">Download</button></div></div>
@@ -60,7 +62,7 @@ const $ = id => document.getElementById(id);
 let currentTool = "";
 let activeController = null;
 const titles = {
- description:"Product Description Generator",seo:"SEO Optimizer",title:"Product Title Generator",
+ description:"Product Description Generator",voice:"AI Voice Studio",seo:"SEO Optimizer",title:"Product Title Generator",
  marketing:"Marketing Content Generator",translation:"Translation Assistant",support:"Customer Support Assistant",
  image:"AI Image Prompt Generator",analysis:"Store Analysis"
 };
@@ -91,15 +93,68 @@ Product information and any reference-image details:`,
 Store information:`
 };
 function openTool(tool){
- if(!prompts[tool])return;
+ if(!prompts[tool] && tool!=="voice")return;
  currentTool=tool;$("toolTitle").textContent=titles[tool];$("toolIntro").textContent=intros[tool]||"Enter your product or business information below.";
- $("userInput").value="";$("output").style.display="none";setStatus("");$("workspace").style.display="block";updateCounter();$("workspace").scrollIntoView({behavior:"smooth",block:"start"});$("userInput").focus({preventScroll:true});
+ $("userInput").value="";$("output").style.display="none";$("voiceOutput").style.display="none";$("voiceControls").style.display=tool==="voice"?"block":"none";$("userInput").maxLength=tool==="voice"?3000:12000;$("userInput").placeholder=tool==="voice"?"Paste the text you want to turn into speech...":"Enter product details, customer message, or store information...";$("generateBtn").textContent=tool==="voice"?"Generate Voice":"Generate with AI";setStatus("");$("workspace").style.display="block";updateCounter();$("workspace").scrollIntoView({behavior:"smooth",block:"start"});$("userInput").focus({preventScroll:true});
 }
 function setStatus(message,isError=false){$("status").textContent=message;$("status").classList.toggle("error",isError);}
 function updateCounter(){$("counter").textContent=$("userInput").value.length+" / 12000";}
-function closeTool(){if(activeController){activeController.abort();activeController=null;}$("workspace").style.display="none";setStatus("");}
-function clearInput(){if(activeController){activeController.abort();activeController=null;}$("userInput").value="";$("output").style.display="none";setStatus("");updateCounter();}
+function closeTool(){if(activeController){activeController.abort();activeController=null;}if($("voiceAudio"))$("voiceAudio").pause();$("workspace").style.display="none";setStatus("");}
+function clearInput(){if(activeController){activeController.abort();activeController=null;}$("userInput").value="";$("output").style.display="none";$("voiceOutput").style.display="none";$("voiceAudio").pause();$("voiceAudio").removeAttribute("src");if(voiceAudioUrl){URL.revokeObjectURL(voiceAudioUrl);voiceAudioUrl=null;}setStatus("");updateCounter();}
+
+let piperLoadPromise=null, voiceEngine=null, loadedVoiceId="", voiceAudioUrl=null;
+const voiceModels={
+ "ur-fasih":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx.json",label:"Urdu Fasih"},
+ "ur-aegis":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx.json",label:"Urdu Aegis"},
+ "en-joe":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json",label:"English Joe"}
+};
+function loadScriptOnce(src){
+ return new Promise((resolve,reject)=>{
+  const found=[...document.scripts].find(s=>s.src===src);
+  if(found){if(found.dataset.ready==="1")return resolve();found.addEventListener("load",resolve,{once:true});found.addEventListener("error",()=>reject(Error("Voice engine library failed to load.")),{once:true});return;}
+  const s=document.createElement("script");s.src=src;s.async=true;s.onload=()=>{s.dataset.ready="1";resolve();};s.onerror=()=>reject(Error("Could not download voice engine. Check your internet connection."));document.head.appendChild(s);
+ });
+}
+async function ensurePiper(){
+ if(window.Piper&&window.ort&&window.createPiperPhonemize)return;
+ if(!piperLoadPromise){
+  piperLoadPromise=(async()=>{
+   await loadScriptOnce("https://piper-tts.github.io/vendor/ort/ort.wasm.min.js");
+   await loadScriptOnce("https://piper-tts.github.io/vendor/phonemize/piper_phonemize.js");
+   await loadScriptOnce("/piper-browser.js");
+   if(!window.Piper||!window.ort||!window.createPiperPhonemize)throw Error("Piper engine did not initialize. Please refresh and try again.");
+  })().catch(e=>{piperLoadPromise=null;throw e;});
+ }
+ await piperLoadPromise;
+}
+async function generateVoice(){
+ const text=$("userInput").value.trim(),button=$("generateBtn");
+ if(!text){setStatus("Pehle text paste karein.",true);return;}
+ if(text.length>3000){setStatus("Text 3,000 characters se kam rakhein.",true);return;}
+ button.disabled=true;button.textContent="Preparing voice...";$("voiceOutput").style.display="none";
+ try{
+  const id=$("voiceSelect").value,voice=voiceModels[id];
+  setStatus("Free voice engine load ho raha hai...");
+  await ensurePiper();
+  if(loadedVoiceId!==id){
+   if(voiceEngine){voiceEngine.dispose();voiceEngine=null;}
+   setStatus(voice.label+" voice model download ho raha hai. Pehli dafa 61–65 MB download ho sakta hai; wait karein...");
+   voiceEngine=await Piper.createEngine(voice.model,voice.config);loadedVoiceId=id;
+  }
+  setStatus("Aapki audio ban rahi hai...");
+  const pcm=await voiceEngine.speak(text,{lengthScale:Number($("voiceSpeed").value)});
+  const wav=Piper.toWav(pcm,voiceEngine.sampleRate);
+  if(voiceAudioUrl)URL.revokeObjectURL(voiceAudioUrl);
+  voiceAudioUrl=URL.createObjectURL(wav);$("voiceAudio").src=voiceAudioUrl;
+  $("voiceDownload").href=voiceAudioUrl;$("voiceDownload").download="genius-ai-"+id+".wav";
+  $("voiceOutput").style.display="block";setStatus("Voice ready! Audio sunain ya WAV download karein.");
+  $("voiceOutput").scrollIntoView({behavior:"smooth",block:"nearest"});
+ }catch(e){setStatus(e.message||"Voice generate nahi ho saki. Dobara koshish karein.",true);}
+ finally{button.disabled=false;button.textContent="Generate Voice";}
+}
+
 async function generateAI(){
+ if(currentTool==="voice"){await generateVoice();return;}
  const input=$("userInput").value.trim(),button=$("generateBtn");
  if(!input){setStatus("Please enter your information first.",true);return;}
  if(!prompts[currentTool]){setStatus("Please select a valid AI tool.",true);return;}
@@ -132,6 +187,7 @@ function downloadOutput(){
 }
 document.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
 document.querySelectorAll("[data-coming]").forEach(card=>{card.addEventListener("click",()=>alert("This feature is coming soon."));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();alert("This feature is coming soon.");}});});
+$("voiceSpeed").addEventListener("input",()=>{$("voiceSpeedValue").textContent=Number($("voiceSpeed").value).toFixed(2)+"×";});
 $("userInput").addEventListener("input",updateCounter);$("generateBtn").addEventListener("click",generateAI);$("closeBtn").addEventListener("click",closeTool);$("clearBtn").addEventListener("click",clearInput);$("copyBtn").addEventListener("click",copyOutput);$("downloadBtn").addEventListener("click",downloadOutput);
 </script>
 </body>
