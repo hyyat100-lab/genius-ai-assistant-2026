@@ -104,7 +104,7 @@ function clearInput(){if(activeController){activeController.abort();activeContro
 
 let piperLoadPromise=null, voiceEngine=null, loadedVoiceId="", voiceAudioUrl=null;
 const voiceModels={
- "ur-fasih":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx.json",label:"Urdu Fasih"},
+ "ur-fasih":{model:"https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx",config:"https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx.json",label:"Urdu Fasih"},
  "ur-aegis":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx.json",label:"Urdu Aegis"},
  "en-joe":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json",label:"English Joe"}
 };
@@ -139,11 +139,11 @@ async function generateVoice(){
   if(loadedVoiceId!==id){
    if(voiceEngine){voiceEngine.dispose();voiceEngine=null;}
    setStatus(voice.label+" voice model download ho raha hai. Pehli dafa 61–65 MB download ho sakta hai; wait karein...");
-   voiceEngine=await Piper.createEngine(voice.model,voice.config);loadedVoiceId=id;
+   voiceEngine=await window.Piper.createEngine(voice.model,voice.config);loadedVoiceId=id;
   }
   setStatus("Aapki audio ban rahi hai...");
   const pcm=await voiceEngine.speak(text,{lengthScale:Number($("voiceSpeed").value)});
-  const wav=Piper.toWav(pcm,voiceEngine.sampleRate);
+  const wav=window.Piper.toWav(pcm,voiceEngine.sampleRate);
   if(voiceAudioUrl)URL.revokeObjectURL(voiceAudioUrl);
   voiceAudioUrl=URL.createObjectURL(wav);$("voiceAudio").src=voiceAudioUrl;
   $("voiceDownload").href=voiceAudioUrl;$("voiceDownload").download="genius-ai-"+id+".wav";
