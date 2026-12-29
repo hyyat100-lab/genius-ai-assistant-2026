@@ -58,8 +58,26 @@ function phonemesToIds(phonemes, cfg) {
   return ids;
 }
 
+async function fetchVoiceAsset(url, label, asJson = false) {
+  let response;
+  try {
+    response = await fetch(url, { mode: "cors" });
+  } catch (error) {
+    throw new Error("Voice download blocked: " + label + ". Browser/network could not reach the voice host. (" + (error?.message || "fetch failed") + ")");
+  }
+  if (!response.ok) throw new Error(label + " download failed: HTTP " + response.status + ".");
+  try {
+    return asJson ? await response.json() : await response.arrayBuffer();
+  } catch (error) {
+    throw new Error(label + " file could not be read. Please retry on a stable internet connection.");
+  }
+}
+
 async function createEngine(onnxUrl, cfgUrl) {
-  const [buf, cfg] = await Promise.all([fetch(onnxUrl).then(r => r.arrayBuffer()), fetch(cfgUrl).then(r => r.json())]);
+  const [buf, cfg] = await Promise.all([
+    fetchVoiceAsset(onnxUrl, "voice model"),
+    fetchVoiceAsset(cfgUrl, "voice configuration", true)
+  ]);
   const session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
   const inf = cfg.inference ?? {};
   const sampleRate = cfg.audio?.sample_rate ?? 22050;
