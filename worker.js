@@ -24,6 +24,32 @@ export default {
       return json({ status: "ok", service: "Genius AI Assistant" });
     }
 
+    if (url.pathname === "/voice-model" && request.method === "GET") {
+      const voice = url.searchParams.get("voice");
+      const modelUrls = {
+        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx",
+        "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx"
+      };
+      if (!modelUrls[voice]) return new Response("Unknown voice model.", { status: 400, headers: corsHeaders });
+      try {
+        const upstream = await fetch(modelUrls[voice], { redirect: "follow" });
+        if (!upstream.ok || !upstream.body) {
+          return new Response("Voice model provider returned HTTP " + upstream.status + ".", { status: 502, headers: corsHeaders });
+        }
+        return new Response(upstream.body, {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/octet-stream",
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      } catch {
+        return new Response("Could not retrieve voice model from the provider.", { status: 502, headers: corsHeaders });
+      }
+    }
+
     if (url.pathname === "/voice-config" && request.method === "GET") {
       const voice = url.searchParams.get("voice");
       const configUrls = {
