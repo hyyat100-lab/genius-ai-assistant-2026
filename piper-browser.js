@@ -5,7 +5,7 @@
 
 const PH_CFG = { pad: "_", bos: "^", eos: "$", interspersePad: true, addBos: true, addEos: true };
 
-ort.env.wasm.wasmPaths = "./vendor/ort/";
+ort.env.wasm.wasmPaths = "https://piper-tts.github.io/vendor/ort/";
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
 let phonemizerPromise;
@@ -15,7 +15,7 @@ function getPhonemizer() {
     const mod = await createPiperPhonemize({
       print: line => out.push(JSON.parse(line)),
       printErr: line => console.warn("[espeak]", line),
-      locateFile: f => "./vendor/phonemize/" + f,
+      locateFile: f => "https://piper-tts.github.io/vendor/phonemize/" + f,
     });
     return {
       // returns [{ text, processed_text, phonemes: [...], phoneme_ids: [...] }] per input text
@@ -98,3 +98,6 @@ function playPcm(samples, sampleRate) {
 }
 
 window.Piper = { createEngine, getPhonemizer, phonemesToIds, toWav, playPcm };
+
+// Public API used by Genius AI Assistant.
+window.Piper = { createEngine, toWav };
