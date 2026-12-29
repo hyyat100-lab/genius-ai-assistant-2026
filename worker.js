@@ -24,6 +24,23 @@ export default {
       return json({ status: "ok", service: "Genius AI Assistant" });
     }
 
+    if (url.pathname === "/voice-config" && request.method === "GET") {
+      const voice = url.searchParams.get("voice");
+      const configUrls = {
+        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx.json",
+        "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json"
+      };
+      if (!configUrls[voice]) return json({ error: "Unknown voice configuration." }, 400);
+      try {
+        const upstream = await fetch(configUrls[voice], { headers: { "Accept": "application/json" } });
+        if (!upstream.ok) return json({ error: "Voice configuration provider returned HTTP " + upstream.status + "." }, 502);
+        const config = await upstream.json();
+        return json(config, 200);
+      } catch {
+        return json({ error: "Could not retrieve voice configuration from the provider." }, 502);
+      }
+    }
+
     if (url.pathname === "/generate") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to generate an AI response." }, 405);
