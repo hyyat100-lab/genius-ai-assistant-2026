@@ -104,8 +104,8 @@ function clearInput(){if(activeController){activeController.abort();activeContro
 
 let piperLoadPromise=null, voiceEngine=null, loadedVoiceId="", voiceAudioUrl=null;
 const voiceModels={
- "ur-fasih":{model:"https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx",config:"/voice-config?voice=ur-fasih",label:"Urdu Fasih"},
- "en-joe":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx",config:"/voice-config?voice=en-joe",label:"English Joe"}
+ "ur-fasih":{model:"/voice-model?voice=ur-fasih",config:"/voice-config?voice=ur-fasih",label:"Urdu Fasih"},
+ "en-joe":{model:"/voice-model?voice=en-joe",config:"/voice-config?voice=en-joe",label:"English Joe"}
 };
 function loadScriptOnce(src){
  return new Promise((resolve,reject)=>{
