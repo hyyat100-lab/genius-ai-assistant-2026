@@ -12,13 +12,28 @@ let phonemizerPromise;
 function getPhonemizer() {
   return phonemizerPromise ??= (async () => {
     let out = [];
-    const mod = await createPiperPhonemize({
-      print: line => out.push(JSON.parse(line)),
-      printErr: line => console.warn("[espeak]", line),
-      locateFile: f => "https://piper-tts.github.io/vendor/phonemize/" + f,
-    });
+    const assetBase = "https://piper-tts.github.io/vendor/phonemize/";
+    // These assets are fetched when synthesis starts, after the voice model loads.
+    for (const file of ["piper_phonemize.wasm", "piper_phonemize.data"]) {
+      let response;
+      try {
+        response = await fetch(assetBase + file, { mode: "cors" });
+      } catch (error) {
+        throw new Error("Voice engine download failed (" + file + "). Check internet/browser access and try again.");
+      }
+      if (!response.ok) throw new Error("Voice engine file unavailable (" + file + ", HTTP " + response.status + ").");
+    }
+    let mod;
+    try {
+      mod = await createPiperPhonemize({
+        print: line => out.push(JSON.parse(line)),
+        printErr: line => console.warn("[espeak]", line),
+        locateFile: f => assetBase + f,
+      });
+    } catch (error) {
+      throw new Error("Text-to-speech engine could not start: " + (error?.message || "unknown error"));
+    }
     return {
-      // returns [{ text, processed_text, phonemes: [...], phoneme_ids: [...] }] per input text
       phonemize(texts, lang) {
         out = [];
         const rc = mod.callMain(["--espeak_data", "/espeak-ng-data", "--language", lang,
@@ -27,7 +42,10 @@ function getPhonemizer() {
         return out;
       },
     };
-  })();
+  })().catch(error => {
+    phonemizerPromise = null;
+    throw error;
+  });
 }
 
 function phonemesToIds(phonemes, cfg) {
@@ -99,5 +117,3 @@ function playPcm(samples, sampleRate) {
 
 window.Piper = { createEngine, getPhonemizer, phonemesToIds, toWav, playPcm };
 
-// Public API used by Genius AI Assistant.
-window.Piper = { createEngine, toWav };
