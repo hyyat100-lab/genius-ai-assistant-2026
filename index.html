@@ -47,7 +47,7 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <p class="workspace-intro" id="toolIntro">Enter your product or business information below. For translation, include the target languages.</p>
 <textarea id="userInput" maxlength="12000" placeholder="Enter product details, customer message, or store information..."></textarea>
 <div class="counter" id="counter">0 / 12000</div>
-<div class="voice-controls" id="voiceControls"><label for="voiceSelect">Voice / Language</label><select id="voiceSelect"><option value="ur-fasih">Urdu (Pakistan) — Fasih, Male</option><option value="ur-aegis">Urdu (Pakistan) — Aegis, Female</option><option value="en-joe">English (US) — Joe</option></select><label for="voiceSpeed">Speaking speed: <span id="voiceSpeedValue">1.00×</span></label><input id="voiceSpeed" type="range" min="0.80" max="1.25" step="0.05" value="1"><div class="voice-help">Free browser-based voice. First use par selected model download hoga (taqreeban 61–65 MB). Internet pehli loading ke liye zaroori hai.</div></div>
+<div class="voice-controls" id="voiceControls"><label for="voiceSelect">Voice / Language</label><select id="voiceSelect"><option value="ur-fasih">Urdu (Pakistan) — Fasih, Male</option><option value="en-joe">English (US) — Joe</option></select><label for="voiceSpeed">Speaking speed: <span id="voiceSpeedValue">1.00×</span></label><input id="voiceSpeed" type="range" min="0.80" max="1.25" step="0.05" value="1"><div class="voice-help">Free browser-based voice. Pehli dafa engine aur selected voice download honge (taqreeban 90–100 MB). English/Urdu voice pehli dafa alag se download hoti hai. Internet zaroori hai.</div></div>
 <div class="voice-output" id="voiceOutput"><strong>Generated Voice</strong><audio id="voiceAudio" controls></audio><br><a id="voiceDownload" download="genius-ai-voice.wav">Download WAV audio</a></div>
 <button class="primary" id="generateBtn" type="button">Generate with AI</button><button class="secondary" id="clearBtn" type="button">Clear</button>
 <div class="status" id="status" role="status"></div>
@@ -105,7 +105,6 @@ function clearInput(){if(activeController){activeController.abort();activeContro
 let piperLoadPromise=null, voiceEngine=null, loadedVoiceId="", voiceAudioUrl=null;
 const voiceModels={
  "ur-fasih":{model:"https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx",config:"https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx.json",label:"Urdu Fasih"},
- "ur-aegis":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx.json",label:"Urdu Aegis"},
  "en-joe":{model:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx",config:"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json",label:"English Joe"}
 };
 function loadScriptOnce(src){
@@ -142,7 +141,7 @@ async function generateVoice(){
    voiceEngine=await window.Piper.createEngine(voice.model,voice.config);loadedVoiceId=id;
   }
   setStatus("Aapki audio ban rahi hai...");
-  const pcm=await voiceEngine.speak(text,{lengthScale:Number($("voiceSpeed").value)});
+  const pcm=await voiceEngine.speak(text,{lengthScale:1/Number($("voiceSpeed").value)});
   const wav=window.Piper.toWav(pcm,voiceEngine.sampleRate);
   if(voiceAudioUrl)URL.revokeObjectURL(voiceAudioUrl);
   voiceAudioUrl=URL.createObjectURL(wav);$("voiceAudio").src=voiceAudioUrl;
