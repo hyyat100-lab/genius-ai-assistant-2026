@@ -114,35 +114,37 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid image upload request." }, 400); }
       const dataUrl = body?.image;
-      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return json({ error: "Please provide a valid PNG, JPEG or WebP image." }, 400);
-      const mime = match[1];
+
       const encoded = match[2];
-      if (encoded.length > 12 * 1024 * 1024) return json({ error: "Image is too large to share. Maximum size is 9 MB." }, 413);
+      // Base64 is about 4/3 the original size. Enforce the host's 10 MB binary limit.
+      if (encoded.length > 14 * 1024 * 1024) return json({ error: "Image is larger than the 10 MB hosting limit." }, 413);
+      let binary;
+      try { binary = atob(encoded); } catch { return json({ error: "Image data is corrupted. Please generate the image again." }, 400); }
+      if (binary.length > 10 * 1024 * 1024) return json({ error: "Image is larger than the 10 MB hosting limit." }, 413);
 
       try {
-        const binary = atob(encoded);
-        const bytes = new Uint8Array(binary.length);
-        for (let offset = 0; offset < binary.length; offset++) bytes[offset] = binary.charCodeAt(offset);
-        const extension = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
-        const form = new FormData();
-        form.append("image", new Blob([bytes], { type: mime }), "genius-ai-image." + extension);
+        // img402 documents JSON uploads with a base64 "file" property.
         const upstream = await fetch("https://img402.dev/api/free", {
           method: "POST",
-          body: form,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file: encoded }),
           signal: AbortSignal.timeout(25000)
         });
         let hosted;
         try { hosted = await upstream.json(); } catch { throw new Error("Image host returned an unreadable response."); }
         if (!upstream.ok || typeof hosted?.url !== "string" || !hosted.url.startsWith("https://i.img402.dev/")) {
-          return json({ error: hosted?.error || hosted?.message || "Free image hosting is temporarily unavailable. Please try again." }, 502);
+          const reason = hosted?.error || hosted?.message || hosted?.code || "Free image hosting rejected the upload.";
+          return json({ error: reason, hostStatus: upstream.status }, 502);
         }
-        return json({ url: hosted.url, expiresAt: hosted.expiresAt || null });
+        return json({ url: hosted.url, expiresAt: hosted.expiresAt ?? null });
       } catch (error) {
         return json({ error: error?.name === "TimeoutError"
           ? "Image upload timed out. Please try again."
-          : "Could not create the share link. Please try again." }, 502);
+          : (error?.message || "Could not reach the image hosting service. Please try again.") }, 502);
       }
+    }
     }
 
     if (url.pathname === "/generate") {
