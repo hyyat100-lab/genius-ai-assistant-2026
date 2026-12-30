@@ -99,7 +99,18 @@ export default {
 
 
     if (url.pathname === "/share-image" && request.method === "POST") {
-      if (!env.IMAGE_BUCKET) return json({ error: "Image storage is not connected yet. Configure the IMAGE_BUCKET R2 binding and redeploy." }, 503);
+      if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "Request must use application/json." }, 415);
+      }
+      if (!env.GENERATE_RATE_LIMITER) return json({ error: "API protection is not configured. Please try again later." }, 503);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const { success } = await env.GENERATE_RATE_LIMITER.limit({ key: "share:" + clientIp });
+        if (!success) return json({ error: "Too many share uploads. Please wait one minute and try again." }, 429);
+      } catch {
+        return json({ error: "Share protection is temporarily unavailable. Please try again later." }, 503);
+      }
+
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid image upload request." }, 400); }
       const dataUrl = body?.image;
@@ -108,33 +119,30 @@ export default {
       const mime = match[1];
       const encoded = match[2];
       if (encoded.length > 12 * 1024 * 1024) return json({ error: "Image is too large to share. Maximum size is 9 MB." }, 413);
+
       try {
         const binary = atob(encoded);
         const bytes = new Uint8Array(binary.length);
         for (let offset = 0; offset < binary.length; offset++) bytes[offset] = binary.charCodeAt(offset);
-        const id = crypto.randomUUID();
         const extension = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
-        const key = id + "." + extension;
-        await env.IMAGE_BUCKET.put(key, bytes, {
-          httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" }
+        const form = new FormData();
+        form.append("file", new Blob([bytes], { type: mime }), "genius-ai-image." + extension);
+        const upstream = await fetch("https://img402.dev/api/free", {
+          method: "POST",
+          body: form,
+          signal: AbortSignal.timeout(25000)
         });
-        return json({ url: url.origin + "/shared/" + key });
-      } catch {
-        return json({ error: "Could not save the image. Please try again." }, 502);
+        let hosted;
+        try { hosted = await upstream.json(); } catch { throw new Error("Image host returned an unreadable response."); }
+        if (!upstream.ok || typeof hosted?.url !== "string" || !hosted.url.startsWith("https://i.img402.dev/")) {
+          return json({ error: hosted?.error || hosted?.message || "Free image hosting is temporarily unavailable. Please try again." }, 502);
+        }
+        return json({ url: hosted.url, expiresAt: hosted.expiresAt || null });
+      } catch (error) {
+        return json({ error: error?.name === "TimeoutError"
+          ? "Image upload timed out. Please try again."
+          : "Could not create the share link. Please try again." }, 502);
       }
-    }
-
-    if (url.pathname.startsWith("/shared/") && request.method === "GET") {
-      if (!env.IMAGE_BUCKET) return new Response("Image storage is not connected.", { status: 503 });
-      const key = decodeURIComponent(url.pathname.slice("/shared/".length));
-      if (!/^[0-9a-f-]{36}\\.(?:png|jpg|webp)$/i.test(key)) return new Response("Image not found.", { status: 404 });
-      const object = await env.IMAGE_BUCKET.get(key);
-      if (!object) return new Response("Image not found.", { status: 404 });
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      headers.set("X-Content-Type-Options", "nosniff");
-      return new Response(object.body, { headers });
     }
 
     if (url.pathname === "/generate") {
