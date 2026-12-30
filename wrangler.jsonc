@@ -7,6 +7,9 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  "ai": {
+    "binding": "AI"
+  },
   "ratelimits": [
     {
       "name": "GENERATE_RATE_LIMITER",
