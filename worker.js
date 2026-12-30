@@ -68,6 +68,35 @@ export default {
       }
     }
 
+    if (url.pathname === "/generate-image") {
+      if (request.method !== "POST") return json({ error: "Use POST to generate an image." }, 405);
+      if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return json({ error: "Request must use application/json." }, 415);
+      if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Cloudflare Workers AI is not connected yet. Add the AI binding to this Worker, then redeploy." }, 503);
+      if (!env.GENERATE_RATE_LIMITER) return json({ error: "API protection is not configured. Please try again later." }, 503);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const { success } = await env.GENERATE_RATE_LIMITER.limit({ key: clientIp });
+        if (!success) return json({ error: "Too many AI requests. Please wait one minute and try again." }, 429);
+      } catch {
+        return json({ error: "AI protection is temporarily unavailable. Please try again later." }, 503);
+      }
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid request format." }, 400); }
+      const prompt = body?.prompt;
+      if (typeof prompt !== "string" || !prompt.trim()) return json({ error: "Please describe the image you want." }, 400);
+      if (prompt.length > 2048) return json({ error: "Image description is too long. Keep it under 2,048 characters." }, 413);
+      try {
+        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+          prompt: "Create a high-quality commercial e-commerce product image. " + prompt.trim(),
+          steps: 4
+        });
+        if (!result?.image || typeof result.image !== "string") return json({ error: "The image model did not return an image. Please try again." }, 502);
+        return json({ image: "data:image/jpeg;base64," + result.image });
+      } catch {
+        return json({ error: "Image generation is temporarily unavailable. Check your Cloudflare Workers AI access and try again." }, 502);
+      }
+    }
+
     if (url.pathname === "/generate") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to generate an AI response." }, 405);
