@@ -212,14 +212,15 @@ async function shareGeneratedImage(){
  const image=$("generatedImage").src,button=$("shareGeneratedImage");
  if(!image||!image.startsWith("data:image/")){setStatus("Generate an image first.",true);return;}
  button.disabled=true;button.textContent="Uploading...";
- setStatus("Uploading image securely to share storage...");
+ setStatus("Uploading image to external share storage...");
  try{
   const response=await fetch("/share-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image})});
   let data;try{data=await response.json();}catch{throw new Error("Share service returned an unreadable response.");}
   if(!response.ok)throw new Error(data?.error||"Could not create share link.");
-  if(typeof data.url!=="string"||!data.url.startsWith(location.origin+"/shared/"))throw new Error("Invalid share link received.");
-  $("imageShareUrl").value=data.url;$("imageShareBox").style.display="block";
-  try{await navigator.clipboard.writeText(data.url);setStatus("Share link created and copied. Paste it here in chat.");}
+  let shareUrl;try{shareUrl=new URL(data.url);}catch{throw new Error("Invalid share link received.");}
+  if(shareUrl.protocol!=="https:"||shareUrl.hostname!=="i.img402.dev")throw new Error("Invalid share link received.");
+  $("imageShareUrl").value=shareUrl.href;$("imageShareBox").style.display="block";
+  try{await navigator.clipboard.writeText(shareUrl.href);setStatus("Share link created and copied. Paste it here in chat.");}
   catch{setStatus("Share link created. Tap Copy Link to copy it.");}
  }catch(error){setStatus(error.message||"Could not create share link.",true);}
  finally{button.disabled=false;button.textContent="Create Share Link";}
