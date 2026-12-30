@@ -137,7 +137,6 @@ export default {
         return json({ error: error?.name === "TimeoutError" ? "Image upload timed out. Please try again." : "Could not reach the image hosting service. Please try again." }, 502);
       }
     }
-    }
 
     if (url.pathname === "/generate") {
       if (request.method !== "POST") {
