@@ -41,7 +41,7 @@ export default {
           headers: {
             ...corsHeaders,
             "Content-Type": "application/octet-stream",
-            "Cache-Control": "no-store",
+            "Cache-Control": voice === "ur-fasih" ? "public, max-age=31536000, immutable" : "public, max-age=86400",
             "X-Content-Type-Options": "nosniff",
             "X-Voice-Revision": "c10ece1aade47bb51c153c893d14e5bf8e5b7117"
           }
@@ -62,7 +62,7 @@ export default {
         const upstream = await fetch(configUrls[voice], { headers: { "Accept": "application/json" } });
         if (!upstream.ok) return json({ error: "Voice configuration provider returned HTTP " + upstream.status + "." }, 502);
         const config = await upstream.json();
-        return json(config, 200);
+        return new Response(JSON.stringify(config), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": voice === "ur-fasih" ? "public, max-age=31536000, immutable" : "public, max-age=86400" } });
       } catch {
         return json({ error: "Could not retrieve voice configuration from the provider." }, 502);
       }
