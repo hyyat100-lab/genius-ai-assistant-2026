@@ -10,7 +10,7 @@
   "ai": {
     "binding": "AI"
   },
-  "ratelimits": [
+  "r2_buckets": [\n    {\n      "binding": "IMAGE_BUCKET",\n      "bucket_name": "genius-ai-images"\n    }\n  ],\n  "ratelimits": [
     {
       "name": "GENERATE_RATE_LIMITER",
       "namespace_id": "784201",
