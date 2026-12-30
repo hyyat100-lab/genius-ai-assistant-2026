@@ -209,14 +209,29 @@ function downloadGeneratedImage(){
  const a=document.createElement("a");a.href=src;a.download="genius-ai-generated-image.jpg";document.body.appendChild(a);a.click();a.remove();
 }
 async function shareGeneratedImage(){
- const image=$("generatedImage").src,button=$("shareGeneratedImage");
- if(!image||!image.startsWith("data:image/")){setStatus("Generate an image first.",true);return;}
- button.disabled=true;button.textContent="Uploading...";
- setStatus("Uploading image to external share storage...");
+ const source=$("generatedImage").src,button=$("shareGeneratedImage");
+ if(!source||!source.startsWith("data:image/")){setStatus("Generate an image first.",true);return;}
+ button.disabled=true;button.textContent="Preparing...";
+ setStatus("Optimizing image for free sharing...");
  try{
-  const response=await fetch("/share-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image})});
+  const img=new Image();
+  img.src=source;
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not read generated image."));});
+  const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Image optimizer is unavailable in this browser.");
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let optimized=canvas.toDataURL("image/jpeg",0.78);
+  if(optimized.length>12*1024*1024)optimized=canvas.toDataURL("image/jpeg",0.55);
+  if(optimized.length>12*1024*1024)throw new Error("Image is still too large. Please try a smaller image.");
+  button.textContent="Uploading...";
+  setStatus("Uploading optimized image to free hosting...");
+  const response=await fetch("/share-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:optimized})});
   let data;try{data=await response.json();}catch{throw new Error("Share service returned an unreadable response.");}
-  if(!response.ok)throw new Error(data?.error||"Could not create share link.");
+  if(!response.ok)throw new Error(data?.error||("Upload failed ("+response.status+")."));
   let shareUrl;try{shareUrl=new URL(data.url);}catch{throw new Error("Invalid share link received.");}
   if(shareUrl.protocol!=="https:"||shareUrl.hostname!=="i.img402.dev")throw new Error("Invalid share link received.");
   $("imageShareUrl").value=shareUrl.href;$("imageShareBox").style.display="block";
