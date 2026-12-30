@@ -27,7 +27,7 @@ export default {
     if (url.pathname === "/voice-model" && request.method === "GET") {
       const voice = url.searchParams.get("voice");
       const modelUrls = {
-        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx",
+        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/bd8e129a4535344a97818917c343205b778deb45/ur_PK-fasih-medium-model.onnx",
         "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx"
       };
       if (!modelUrls[voice]) return new Response("Unknown voice model.", { status: 400, headers: corsHeaders });
@@ -53,7 +53,7 @@ export default {
     if (url.pathname === "/voice-config" && request.method === "GET") {
       const voice = url.searchParams.get("voice");
       const configUrls = {
-        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/main/ur_PK-fasih-medium-model.onnx.json",
+        "ur-fasih": "https://huggingface.co/IhorShevchuk/piper-voice-ur-fasih/resolve/bd8e129a4535344a97818917c343205b778deb45/ur_PK-fasih-medium-model.onnx.json",
         "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json"
       };
       if (!configUrls[voice]) return json({ error: "Unknown voice configuration." }, 400);
