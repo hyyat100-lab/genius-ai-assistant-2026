@@ -19,7 +19,15 @@ textarea{width:100%;min-height:165px;padding:14px;border-radius:9px;border:1px s
 button{border:0;border-radius:8px;padding:12px 17px;font-size:14px;font-weight:700;cursor:pointer}.primary{background:linear-gradient(120deg,#955bdf,#bd83ff);color:white}.secondary{background:#38294d;color:white;margin-left:7px}.close-btn{float:right;background:#38294d;color:white}.primary:disabled{opacity:.55;cursor:wait}
 .status{color:#c8a4ff;margin-top:14px;font-size:14px;line-height:1.5}.status.error{color:#ffb4b4}
 .output{display:none;background:var(--bg);border:1px solid var(--line);padding:17px;border-radius:10px;margin-top:20px}.output h3{color:#c8a4ff;margin:0 0 12px}.output-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px}.output-actions{margin-top:14px}
-.voice-controls{display:none;background:#211832;border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}.voice-controls label{display:block;color:#d9c8ef;font-size:13px;margin:10px 0 6px}.voice-controls select,.voice-controls input{width:100%;padding:11px;border-radius:8px;border:1px solid #51416a;background:var(--bg);color:#fff}.voice-controls input[type=range]{padding:0}.voice-help{font-size:12px;color:#b9afca;line-height:1.6;margin-top:10px}.voice-output{display:none;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.voice-output audio{width:100%;margin:8px 0}.voice-output a{display:inline-block;color:#e0caff;margin-top:8px}.notice{background:#241a37;border:1px solid var(--line);padding:16px;border-radius:11px;margin-top:30px;color:#c9bfd8;font-size:13px;line-height:1.7}
+.voice-controls{display:none;background:#211832;border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}.voice-controls label{display:block;color:#d9c8ef;font-size:13px;margin:10px 0 6px}.voice-controls select,.voice-controls input{width:100%;padding:11px;border-radius:8px;border:1px solid #51416a;background:var(--bg);color:#fff}.voice-controls input[type=range]{padding:0}.voice-help{font-size:12px;color:#b9afca;line-height:1.6;margin-top:10px}.voice-output{display:none;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.voice-output audio{width:100%;margin:8px 0}.voice-output a{display:inline-block;color:#e0caff;margin-top:8px}
+.photo-label{display:block;margin:12px 0 8px;color:#e4d6f5;font-size:14px;font-weight:700}
+#photoFile{display:block;width:100%;padding:13px;background:var(--bg);border:1px solid #51416a;border-radius:9px;color:#fff}
+.photo-preview-wrap{margin:18px 0;background:#0c0817;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;overflow:hidden}
+#photoCanvas{display:block;max-width:100%;height:auto;max-height:520px;margin:auto}
+.photo-slider{margin:16px 0}.photo-slider label{display:flex;justify-content:space-between;color:#dfd1ef;font-size:14px;margin-bottom:8px}
+.photo-slider input{width:100%;accent-color:#bd91ff}
+.photo-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.photo-actions .secondary{margin:0}
+.notice{background:#241a37;border:1px solid var(--line);padding:16px;border-radius:11px;margin-top:30px;color:#c9bfd8;font-size:13px;line-height:1.7}
 footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f;font-size:12px}
 @media(max-width:600px){header{padding:17px}.container{width:94%}.workspace{padding:16px}.secondary{margin:8px 0 0}.hero{padding-top:38px}}
 </style>
@@ -39,12 +47,24 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <div class="tool-card" role="button" tabindex="0" data-tool="image"><div class="tool-icon">🎨</div><h3>AI Image Prompt Generator</h3><p>Create detailed prompts for product photography tools.</p></div>
 <div class="tool-card" role="button" tabindex="0" data-tool="analysis"><div class="tool-icon">📊</div><h3>Store Analysis</h3><p>Review supplied store information and suggest improvements.</p></div>
 <div class="tool-card" role="button" tabindex="0" data-tool="voice"><div class="tool-icon">🎙️</div><h3>AI Voice Studio</h3><p>Turn product text into downloadable voice audio.</p></div>
-<div class="tool-card" role="button" tabindex="0" data-coming="photo"><div class="tool-icon">🖼️</div><h3>Select &amp; AI Photo</h3><p>AI-powered product photo editing.</p><span class="coming">COMING SOON</span></div>
+<div class="tool-card" role="button" tabindex="0" data-tool="photo"><div class="tool-icon">🖼️</div><h3>Select &amp; Photo Editor</h3><p>Upload a product photo, improve its look and download it.</p></div>
 </div>
 <section class="workspace" id="workspace" aria-live="polite">
 <button class="close-btn" id="closeBtn" type="button">✕ Close</button>
 <h2 id="toolTitle">AI Workspace</h2>
 <p class="workspace-intro" id="toolIntro">Enter your product or business information below. For translation, include the target languages.</p>
+<section id="photoEditor" style="display:none">
+ <p class="workspace-intro">Upload a product photo, adjust the image, then download your edited copy. Processing happens in your browser; your photo is not uploaded to our server.</p>
+ <label class="photo-label" for="photoFile">Choose product photo</label><input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp">
+ <div id="photoEditorControls" style="display:none">
+  <div class="photo-preview-wrap"><canvas id="photoCanvas" aria-label="Photo preview"></canvas></div>
+  <div class="photo-slider"><label for="photoBrightness">Brightness <span id="brightnessValue">100%</span></label><input id="photoBrightness" type="range" min="50" max="150" value="100"></div>
+  <div class="photo-slider"><label for="photoContrast">Contrast <span id="contrastValue">100%</span></label><input id="photoContrast" type="range" min="50" max="150" value="100"></div>
+  <div class="photo-slider"><label for="photoSaturation">Color <span id="saturationValue">100%</span></label><input id="photoSaturation" type="range" min="0" max="200" value="100"></div>
+  <div class="photo-actions"><button class="secondary" id="resetPhotoBtn" type="button">Reset adjustments</button><button class="primary" id="downloadPhotoBtn" type="button">Download edited photo</button></div>
+  <p class="voice-help">Note: This starter editor improves brightness, contrast and color only. It does not remove backgrounds or generate new objects with AI.</p>
+ </div>
+</section>
 <textarea id="userInput" maxlength="12000" placeholder="Enter product details, customer message, or store information..."></textarea>
 <div class="counter" id="counter">0 / 12000</div>
 <div class="voice-controls" id="voiceControls"><label for="voiceSelect">Voice / Language</label><select id="voiceSelect"><option value="ur-fasih">Urdu (Pakistan) — Fasih, Male</option><option value="en-joe">English (US) — Joe</option></select><label for="voiceSpeed">Speaking speed: <span id="voiceSpeedValue">1.00×</span></label><input id="voiceSpeed" type="range" min="0.80" max="1.25" step="0.05" value="1"><div class="voice-help">Free browser-based voice. Pehli dafa engine aur selected voice download honge (taqreeban 90–100 MB). English/Urdu voice pehli dafa alag se download hoti hai. Internet zaroori hai.</div></div>
@@ -53,7 +73,7 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <div class="status" id="status" role="status"></div>
 <div class="output" id="output"><h3>AI Generated Result</h3><div class="output-text" id="outputText"></div><div class="output-actions"><button class="primary" id="copyBtn" type="button">Copy</button><button class="secondary" id="downloadBtn" type="button">Download</button></div></div>
 </section>
-<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. The Image Prompt Generator creates text prompts, not images. AI Voice and Select &amp; AI Photo are not yet available.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
+<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. The Image Prompt Generator creates text prompts, not images. Select &amp; Photo Editor provides basic browser-based adjustments, not generative AI background removal.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
 </main>
 <footer>© 2026 Genius AI Assistant. All rights reserved.</footer>
 <script>
@@ -93,9 +113,9 @@ Product information and any reference-image details:`,
 Store information:`
 };
 function openTool(tool){
- if(!prompts[tool] && tool!=="voice")return;
+ if(!prompts[tool] && tool!=="voice" && tool!=="photo")return;
  currentTool=tool;$("toolTitle").textContent=titles[tool];$("toolIntro").textContent=intros[tool]||"Enter your product or business information below.";
- $("userInput").value="";$("output").style.display="none";$("voiceOutput").style.display="none";$("voiceControls").style.display=tool==="voice"?"block":"none";$("userInput").maxLength=tool==="voice"?3000:12000;$("userInput").placeholder=tool==="voice"?"Paste the text you want to turn into speech...":"Enter product details, customer message, or store information...";$("generateBtn").textContent=tool==="voice"?"Generate Voice":"Generate with AI";setStatus("");$("workspace").style.display="block";updateCounter();$("workspace").scrollIntoView({behavior:"smooth",block:"start"});$("userInput").focus({preventScroll:true});
+ $("userInput").value="";$("output").style.display="none";$("voiceOutput").style.display="none";$("voiceControls").style.display=tool==="voice"?"block":"none";$("photoEditor").style.display=tool==="photo"?"block":"none";$("userInput").style.display=tool==="photo"?"none":"block";$("counter").style.display=tool==="photo"?"none":"block";$("generateBtn").style.display=tool==="photo"?"none":"inline-block";$("clearBtn").style.display=tool==="photo"?"none":"inline-block";$("userInput").maxLength=tool==="voice"?3000:12000;$("userInput").placeholder=tool==="voice"?"Paste the text you want to turn into speech...":"Enter product details, customer message, or store information...";$("generateBtn").textContent=tool==="voice"?"Generate Voice":"Generate with AI";setStatus("");$("workspace").style.display="block";updateCounter();$("workspace").scrollIntoView({behavior:"smooth",block:"start"});$("userInput").focus({preventScroll:true});
 }
 function setStatus(message,isError=false){$("status").textContent=message;$("status").classList.toggle("error",isError);}
 function updateCounter(){$("counter").textContent=$("userInput").value.length+" / 12000";}
@@ -192,7 +212,45 @@ function downloadOutput(){
  const blob=new Blob([value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="genius-ai-result.txt";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-document.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
+
+let photoOriginal=null, photoObjectUrl=null, photoImage=null;
+function resetPhotoAdjustments(){
+ ["photoBrightness","photoContrast","photoSaturation"].forEach(id=>$(id).value=100);
+ renderPhoto(); 
+}
+function renderPhoto(){
+ if(!photoImage)return;
+ const canvas=$("photoCanvas"),ctx=canvas.getContext("2d");
+ const maxSide=1800,scale=Math.min(1,maxSide/Math.max(photoImage.naturalWidth,photoImage.naturalHeight));
+ canvas.width=Math.round(photoImage.naturalWidth*scale);canvas.height=Math.round(photoImage.naturalHeight*scale);
+ const b=Number($("photoBrightness").value),c=Number($("photoContrast").value),sat=Number($("photoSaturation").value);
+ ctx.filter="brightness("+b+"%) contrast("+c+"%) saturate("+sat+"%)";
+ ctx.drawImage(photoImage,0,0,canvas.width,canvas.height);ctx.filter="none";
+ $("brightnessValue").textContent=b+"%";$("contrastValue").textContent=c+"%";$("saturationValue").textContent=sat+"%";
+}
+function loadPhotoFile(file){
+ if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setStatus("Please choose a JPG, PNG or WebP image.",true);return;}
+ if(file.size>15*1024*1024){setStatus("Image must be 15 MB or smaller.",true);$("photoFile").value="";return;}
+ if(photoObjectUrl)URL.revokeObjectURL(photoObjectUrl);
+ photoObjectUrl=URL.createObjectURL(file);photoImage=new Image();
+ photoImage.onload=()=>{$("photoEditorControls").style.display="block";resetPhotoAdjustments();setStatus("Photo loaded. Adjust the sliders and download when ready.");};
+ photoImage.onerror=()=>setStatus("Could not open this image. Please try another file.",true);
+ photoImage.src=photoObjectUrl;
+}
+function downloadEditedPhoto(){
+ if(!photoImage)return;
+ const canvas=$("photoCanvas");
+ canvas.toBlob(blob=>{
+  if(!blob){setStatus("Could not create the edited image. Please try again.",true);return;}
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="genius-ai-edited-photo.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);setStatus("Edited photo downloaded.");
+ },"image/png");
+}
+$("photoFile").addEventListener("change",e=>loadPhotoFile(e.target.files&&e.target.files[0]));
+["photoBrightness","photoContrast","photoSaturation"].forEach(id=>$(id).addEventListener("input",renderPhoto));
+$("resetPhotoBtn").addEventListener("click",resetPhotoAdjustments);
+$("downloadPhotoBtn").addEventListener("click",downloadEditedPhoto);
+\ndocument.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
 document.querySelectorAll("[data-coming]").forEach(card=>{card.addEventListener("click",()=>alert("This feature is coming soon."));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();alert("This feature is coming soon.");}});});
 $("voiceSpeed").addEventListener("input",()=>{$("voiceSpeedValue").textContent=Number($("voiceSpeed").value).toFixed(2)+"×";});
 $("userInput").addEventListener("input",updateCounter);$("generateBtn").addEventListener("click",generateAI);$("closeBtn").addEventListener("click",closeTool);$("clearBtn").addEventListener("click",clearInput);$("copyBtn").addEventListener("click",copyOutput);$("downloadBtn").addEventListener("click",downloadOutput);
