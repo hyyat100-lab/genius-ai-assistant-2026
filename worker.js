@@ -126,7 +126,7 @@ export default {
         for (let offset = 0; offset < binary.length; offset++) bytes[offset] = binary.charCodeAt(offset);
         const extension = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
         const form = new FormData();
-        form.append("file", new Blob([bytes], { type: mime }), "genius-ai-image." + extension);
+        form.append("image", new Blob([bytes], { type: mime }), "genius-ai-image." + extension);
         const upstream = await fetch("https://img402.dev/api/free", {
           method: "POST",
           body: form,
