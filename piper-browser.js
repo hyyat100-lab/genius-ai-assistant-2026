@@ -74,11 +74,24 @@ async function fetchVoiceAsset(url, label, asJson = false) {
 }
 
 async function createEngine(onnxUrl, cfgUrl) {
-  const [buf, cfg] = await Promise.all([
-    fetchVoiceAsset(onnxUrl, "voice model"),
-    fetchVoiceAsset(cfgUrl, "voice configuration", true)
-  ]);
-  const session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+  // Load separately so the UI can identify which asset failed.
+  const buf = await fetchVoiceAsset(onnxUrl, "voice model");
+  if (!(buf instanceof ArrayBuffer) || buf.byteLength < 1024 * 1024) {
+    throw new Error("Voice model file is incomplete or too small (" + (buf?.byteLength ?? 0) + " bytes).");
+  }
+  const cfg = await fetchVoiceAsset(cfgUrl, "voice configuration", true);
+  if (!cfg || typeof cfg !== "object" || !cfg.phoneme_id_map) {
+    throw new Error("Voice configuration is invalid or missing phoneme_id_map.");
+  }
+  let session;
+  try {
+    session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+  } catch (error) {
+    const detail = error && typeof error === "object"
+      ? [error.name, error.message, error.code, error.cause?.message].filter(Boolean).join(": ")
+      : String(error);
+    throw new Error("ONNX model session could not start: " + (detail || "unknown ONNX Runtime error"));
+  }
   const inf = cfg.inference ?? {};
   const sampleRate = cfg.audio?.sample_rate ?? 22050;
   const lang = cfg.espeak?.voice ?? "ru";
