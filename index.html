@@ -72,7 +72,7 @@ footer{text-align:center;padding:22px;color:#827895;border-top:1px solid #34244f
 <button class="primary" id="generateBtn" type="button">Generate with AI</button><button class="secondary" id="clearBtn" type="button">Clear</button>
 <div class="status" id="status" role="status"></div>
 <div class="output" id="output"><h3>AI Generated Result</h3><div class="output-text" id="outputText"></div><div class="output-actions"><button class="primary" id="copyBtn" type="button">Copy</button><button class="secondary" id="downloadBtn" type="button">Download</button></div></div>
-<div class="output" id="imageResult"><h3>Generated Image</h3><img id="generatedImage" alt="AI-generated product image" style="display:block;width:100%;max-width:760px;height:auto;border-radius:10px;margin:0 auto"><div class="output-actions"><button class="primary" id="downloadGeneratedImage" type="button">Download Image</button></div><p class="voice-help">AI-generated image: review product details carefully before using it in your Shopify store.</p></div>
+<div class="output" id="imageResult"><h3>Generated Image</h3><img id="generatedImage" alt="AI-generated product image" style="display:block;width:100%;max-width:760px;height:auto;border-radius:10px;margin:0 auto"><div class="output-actions"><button class="primary" id="downloadGeneratedImage" type="button">Download Image</button><button class="secondary" id="shareGeneratedImage" type="button">Create Share Link</button></div><div id="imageShareBox" style="display:none;margin-top:14px"><label class="photo-label" for="imageShareUrl">Shareable image link</label><input id="imageShareUrl" type="url" readonly style="width:100%;padding:12px;border-radius:8px;border:1px solid #51416a;background:var(--bg);color:white"><button class="secondary" id="copyImageShareUrl" type="button">Copy Link</button></div><p class="voice-help">AI-generated image: review product details carefully before using it in your Shopify store.</p></div>
 </section>
 <div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. AI Image Generator creates images from text descriptions. Exact product appearance is not guaranteed without a reference-image workflow. Select &amp; Photo Editor provides basic browser-based adjustments, not generative AI background removal.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
 </main>
@@ -208,7 +208,30 @@ function downloadGeneratedImage(){
  const src=$("generatedImage").src;if(!src)return;
  const a=document.createElement("a");a.href=src;a.download="genius-ai-generated-image.jpg";document.body.appendChild(a);a.click();a.remove();
 }
+async function shareGeneratedImage(){
+ const image=$("generatedImage").src,button=$("shareGeneratedImage");
+ if(!image||!image.startsWith("data:image/")){setStatus("Generate an image first.",true);return;}
+ button.disabled=true;button.textContent="Uploading...";
+ setStatus("Uploading image securely to share storage...");
+ try{
+  const response=await fetch("/share-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image})});
+  let data;try{data=await response.json();}catch{throw new Error("Share service returned an unreadable response.");}
+  if(!response.ok)throw new Error(data?.error||"Could not create share link.");
+  if(typeof data.url!=="string"||!data.url.startsWith(location.origin+"/shared/"))throw new Error("Invalid share link received.");
+  $("imageShareUrl").value=data.url;$("imageShareBox").style.display="block";
+  try{await navigator.clipboard.writeText(data.url);setStatus("Share link created and copied. Paste it here in chat.");}
+  catch{setStatus("Share link created. Tap Copy Link to copy it.");}
+ }catch(error){setStatus(error.message||"Could not create share link.",true);}
+ finally{button.disabled=false;button.textContent="Create Share Link";}
+}
+async function copyImageShareUrl(){
+ const field=$("imageShareUrl");if(!field.value)return;
+ try{await navigator.clipboard.writeText(field.value);setStatus("Image link copied. Paste it here in chat.");}
+ catch{field.select();setStatus("Link selected. Copy it and paste it here.");}
+}
 $("downloadGeneratedImage").addEventListener("click",downloadGeneratedImage);
+$("shareGeneratedImage").addEventListener("click",shareGeneratedImage);
+$("copyImageShareUrl").addEventListener("click",copyImageShareUrl);
 
 async function generateAI(){
  if(currentTool==="voice"){await generateVoice();return;}
