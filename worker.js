@@ -110,39 +110,31 @@ export default {
       } catch {
         return json({ error: "Share protection is temporarily unavailable. Please try again later." }, 503);
       }
-
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid image upload request." }, 400); }
       const dataUrl = body?.image;
-      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return json({ error: "Please provide a valid PNG, JPEG or WebP image." }, 400);
-
       const encoded = match[2];
-      // Base64 is about 4/3 the original size. Enforce the host's 10 MB binary limit.
       if (encoded.length > 14 * 1024 * 1024) return json({ error: "Image is larger than the 10 MB hosting limit." }, 413);
       let binary;
-      try { binary = atob(encoded); } catch { return json({ error: "Image data is corrupted. Please generate the image again." }, 400); }
+      try { binary = atob(encoded); } catch { return json({ error: "Image data is corrupted." }, 400); }
       if (binary.length > 10 * 1024 * 1024) return json({ error: "Image is larger than the 10 MB hosting limit." }, 413);
-
       try {
-        // img402 documents JSON uploads with a base64 "file" property.
-        const upstream = await fetch("https://img402.dev/api/free", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ file: encoded }),
-          signal: AbortSignal.timeout(25000)
-        });
+        const bytes = new Uint8Array(binary.length);
+        for (let n = 0; n < binary.length; n++) bytes[n] = binary.charCodeAt(n);
+        const form = new FormData();
+        form.append("image", new Blob([bytes], { type: match[1] }), "genius-ai-image." + (match[1] === "image/jpeg" ? "jpg" : match[1] === "image/webp" ? "webp" : "png"));
+        const upstream = await fetch("https://img402.dev/api/free", { method: "POST", body: form, signal: AbortSignal.timeout(25000) });
         let hosted;
-        try { hosted = await upstream.json(); } catch { throw new Error("Image host returned an unreadable response."); }
+        try { hosted = await upstream.json(); } catch { return json({ error: "Image host returned an unreadable response.", hostStatus: upstream.status }, 502); }
         if (!upstream.ok || typeof hosted?.url !== "string" || !hosted.url.startsWith("https://i.img402.dev/")) {
           const reason = hosted?.error || hosted?.message || hosted?.code || "Free image hosting rejected the upload.";
           return json({ error: reason, hostStatus: upstream.status }, 502);
         }
         return json({ url: hosted.url, expiresAt: hosted.expiresAt ?? null });
       } catch (error) {
-        return json({ error: error?.name === "TimeoutError"
-          ? "Image upload timed out. Please try again."
-          : (error?.message || "Could not reach the image hosting service. Please try again.") }, 502);
+        return json({ error: error?.name === "TimeoutError" ? "Image upload timed out. Please try again." : "Could not reach the image hosting service. Please try again." }, 502);
       }
     }
     }
