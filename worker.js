@@ -27,7 +27,7 @@ export default {
     if (url.pathname === "/voice-model" && request.method === "GET") {
       const voice = url.searchParams.get("voice");
       const modelUrls = {
-        "ur-fasih": "https://huggingface.co/rhasspy/piper-voices/resolve/3c9919bec280ce2a6f31a9de5d09108c336ddac1/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx",
+        "ur-fasih": "https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx",
         "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx"
       };
       if (!modelUrls[voice]) return new Response("Unknown voice model.", { status: 400, headers: corsHeaders });
@@ -43,7 +43,7 @@ export default {
             "Content-Type": "application/octet-stream",
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
-            "X-Voice-Revision": "3c9919bec280ce2a6f31a9de5d09108c336ddac1"
+            "X-Voice-Revision": "c10ece1aade47bb51c153c893d14e5bf8e5b7117"
           }
         });
       } catch {
@@ -54,7 +54,7 @@ export default {
     if (url.pathname === "/voice-config" && request.method === "GET") {
       const voice = url.searchParams.get("voice");
       const configUrls = {
-        "ur-fasih": "https://huggingface.co/rhasspy/piper-voices/resolve/3c9919bec280ce2a6f31a9de5d09108c336ddac1/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx.json",
+        "ur-fasih": "https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx.json",
         "en-joe": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx.json"
       };
       if (!configUrls[voice]) return json({ error: "Unknown voice configuration." }, 400);
