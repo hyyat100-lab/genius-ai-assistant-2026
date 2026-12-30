@@ -97,6 +97,46 @@ export default {
       }
     }
 
+
+    if (url.pathname === "/share-image" && request.method === "POST") {
+      if (!env.IMAGE_BUCKET) return json({ error: "Image storage is not connected yet. Configure the IMAGE_BUCKET R2 binding and redeploy." }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid image upload request." }, 400); }
+      const dataUrl = body?.image;
+      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return json({ error: "Please provide a valid PNG, JPEG or WebP image." }, 400);
+      const mime = match[1];
+      const encoded = match[2];
+      if (encoded.length > 12 * 1024 * 1024) return json({ error: "Image is too large to share. Maximum size is 9 MB." }, 413);
+      try {
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let offset = 0; offset < binary.length; offset++) bytes[offset] = binary.charCodeAt(offset);
+        const id = crypto.randomUUID();
+        const extension = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
+        const key = id + "." + extension;
+        await env.IMAGE_BUCKET.put(key, bytes, {
+          httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" }
+        });
+        return json({ url: url.origin + "/shared/" + key });
+      } catch {
+        return json({ error: "Could not save the image. Please try again." }, 502);
+      }
+    }
+
+    if (url.pathname.startsWith("/shared/") && request.method === "GET") {
+      if (!env.IMAGE_BUCKET) return new Response("Image storage is not connected.", { status: 503 });
+      const key = decodeURIComponent(url.pathname.slice("/shared/".length));
+      if (!/^[0-9a-f-]{36}\\.(?:png|jpg|webp)$/i.test(key)) return new Response("Image not found.", { status: 404 });
+      const object = await env.IMAGE_BUCKET.get(key);
+      if (!object) return new Response("Image not found.", { status: 404 });
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(object.body, { headers });
+    }
+
     if (url.pathname === "/generate") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to generate an AI response." }, 405);
