@@ -114,7 +114,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid image upload request." }, 400); }
       const dataUrl = body?.image;
-      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+      const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return json({ error: "Please provide a valid PNG, JPEG or WebP image." }, 400);
       const mime = match[1];
       const encoded = match[2];
