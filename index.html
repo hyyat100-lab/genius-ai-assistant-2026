@@ -250,7 +250,8 @@ $("photoFile").addEventListener("change",e=>loadPhotoFile(e.target.files&&e.targ
 ["photoBrightness","photoContrast","photoSaturation"].forEach(id=>$(id).addEventListener("input",renderPhoto));
 $("resetPhotoBtn").addEventListener("click",resetPhotoAdjustments);
 $("downloadPhotoBtn").addEventListener("click",downloadEditedPhoto);
-\ndocument.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
+
+document.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
 document.querySelectorAll("[data-coming]").forEach(card=>{card.addEventListener("click",()=>alert("This feature is coming soon."));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();alert("This feature is coming soon.");}});});
 $("voiceSpeed").addEventListener("input",()=>{$("voiceSpeedValue").textContent=Number($("voiceSpeed").value).toFixed(2)+"×";});
 $("userInput").addEventListener("input",updateCounter);$("generateBtn").addEventListener("click",generateAI);$("closeBtn").addEventListener("click",closeTool);$("clearBtn").addEventListener("click",clearInput);$("copyBtn").addEventListener("click",copyOutput);$("downloadBtn").addEventListener("click",downloadOutput);
