@@ -87,10 +87,24 @@ async function createEngine(onnxUrl, cfgUrl) {
   try {
     session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
   } catch (error) {
-    const detail = error && typeof error === "object"
-      ? [error.name, error.message, error.code, error.cause?.message].filter(Boolean).join(": ")
-      : String(error);
-    throw new Error("ONNX model session could not start: " + (detail || "unknown ONNX Runtime error"));
+    let detail;
+    if (error && typeof error === "object") {
+      const props = {};
+      for (const key of Object.getOwnPropertyNames(error)) {
+        try { props[key] = error[key]; } catch {}
+      }
+      detail = [
+        "name=" + (error.name || "unknown"),
+        "message=" + (error.message ?? "none"),
+        "code=" + (error.code ?? "none"),
+        "type=" + (error.constructor?.name || "object"),
+        "extra=" + JSON.stringify(props),
+        "stack=" + (error.stack || "none").split("\\n").slice(0, 4).join(" | ")
+      ].join("; ");
+    } else {
+      detail = "thrown value type=" + typeof error + "; value=" + String(error);
+    }
+    throw new Error("ONNX session failed for model (" + buf.byteLength + " bytes): " + detail);
   }
   const inf = cfg.inference ?? {};
   const sampleRate = cfg.audio?.sample_rate ?? 22050;
