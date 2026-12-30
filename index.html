@@ -131,24 +131,32 @@ async function generateVoice(){
  if(!text){setStatus("Pehle text paste karein.",true);return;}
  if(text.length>3000){setStatus("Text 3,000 characters se kam rakhein.",true);return;}
  button.disabled=true;button.textContent="Preparing voice...";$("voiceOutput").style.display="none";
+ let stage="voice engine loading";
  try{
   const id=$("voiceSelect").value,voice=voiceModels[id];
   setStatus("Free voice engine load ho raha hai...");
   await ensurePiper();
   if(loadedVoiceId!==id){
    if(voiceEngine){voiceEngine.dispose();voiceEngine=null;}
+   stage="voice model/config loading";
    setStatus(voice.label+" voice model download ho raha hai. Pehli dafa 61–65 MB download ho sakta hai; wait karein...");
    voiceEngine=await window.Piper.createEngine(voice.model,voice.config);loadedVoiceId=id;
   }
-  setStatus("Aapki audio ban rahi hai...");
+  stage="phonemizer startup";
+  setStatus("Speech engine start ho raha hai...");
+  await window.Piper.getPhonemizer();
+  stage="text phonemization and audio synthesis";
+  setStatus("Text bolne ke liye prepare ho raha hai...");
   const pcm=await voiceEngine.speak(text,{lengthScale:1/Number($("voiceSpeed").value)});
+  stage="WAV conversion";
+  if(!pcm||!pcm.length)throw new Error("Engine returned empty audio.");
   const wav=window.Piper.toWav(pcm,voiceEngine.sampleRate);
   if(voiceAudioUrl)URL.revokeObjectURL(voiceAudioUrl);
   voiceAudioUrl=URL.createObjectURL(wav);$("voiceAudio").src=voiceAudioUrl;
   $("voiceDownload").href=voiceAudioUrl;$("voiceDownload").download="genius-ai-"+id+".wav";
   $("voiceOutput").style.display="block";setStatus("Voice ready! Audio sunain ya WAV download karein.");
   $("voiceOutput").scrollIntoView({behavior:"smooth",block:"nearest"});
- }catch(e){setStatus(e.message||"Voice generate nahi ho saki. Dobara koshish karein.",true);}
+ }catch(e){setStatus("Voice error ("+stage+"): "+(e?.message||String(e)||"unknown error"),true);}
  finally{button.disabled=false;button.textContent="Generate Voice";}
 }
 
