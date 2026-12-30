@@ -5,7 +5,9 @@
 
 const PH_CFG = { pad: "_", bos: "^", eos: "$", interspersePad: true, addBos: true, addEos: true };
 
-ort.env.wasm.wasmPaths = "https://piper-tts.github.io/vendor/ort/";
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/";
+ort.env.debug = true;
+ort.env.logLevel = "verbose";
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 
 let phonemizerPromise;
