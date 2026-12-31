@@ -75,32 +75,56 @@ async function encryptToken(value, env) {
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(value));
   return b64urlEncode(iv) + "." + b64urlEncode(new Uint8Array(ciphertext));
 }
-async function authenticate(request, env) {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+async function decryptToken(value, env) {
+  if (!value) return null;
+  const [ivPart, cipherPart] = value.split(".");
+  const key = await encryptionKey(env);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64urlDecode(ivPart) }, key, b64urlDecode(cipherPart));
+  return new TextDecoder().decode(plaintext);
+}
+async function authenticate(request, env, needOwnerIdentity = false) {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
   const { claims, shop } = await verifyIdToken(token, env);
-  const [offline, online] = await Promise.all([
-    exchangeToken(shop, token, OFFLINE_TOKEN_TYPE, env),
-    exchangeToken(shop, token, ONLINE_TOKEN_TYPE, env)
-  ]);
   const now = Math.floor(Date.now() / 1000);
-  const onlineUser = online.associated_user || {};
-  const encryptedAccess = await encryptToken(offline.access_token, env);
-  const encryptedRefresh = offline.refresh_token ? await encryptToken(offline.refresh_token, env) : null;
-  await env.BILLING_DB.prepare(`
-    INSERT INTO shops (shop_domain, access_token_enc, refresh_token_enc, access_token_expires_at,
-      refresh_token_expires_at, granted_scopes, installed_at, trial_started_at, trial_ends_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(shop_domain) DO UPDATE SET
-      access_token_enc=excluded.access_token_enc,
-      refresh_token_enc=excluded.refresh_token_enc,
-      access_token_expires_at=excluded.access_token_expires_at,
-      refresh_token_expires_at=excluded.refresh_token_expires_at,
-      granted_scopes=excluded.granted_scopes,
-      updated_at=excluded.updated_at
-  `).bind(shop, encryptedAccess, encryptedRefresh, now + Number(offline.expires_in || 3600),
-    offline.refresh_token ? now + Number(offline.refresh_token_expires_in || 7776000) : null,
-    offline.scope || "", now, now, now + 3 * 86400, now).run();
-  return { shop, claims, onlineUser, accessToken: offline.access_token };
+  let row = await env.BILLING_DB.prepare("SELECT * FROM shops WHERE shop_domain=?").bind(shop).first();
+  let accessToken = row?.access_token_enc ? await decryptToken(row.access_token_enc, env) : null;
+  if (!accessToken || !row.access_token_expires_at || row.access_token_expires_at <= now + 300) {
+    let offline;
+    if (row?.refresh_token_enc && row.refresh_token_expires_at > now + 60) {
+      const refreshToken = await decryptToken(row.refresh_token_enc, env);
+      const response = await fetch("https://" + shop + "/admin/oauth/access_token", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken })
+      });
+      offline = await response.json().catch(() => ({}));
+      if (!response.ok || !offline.access_token) throw new Error("Shopify offline token refresh failed.");
+    } else {
+      offline = await exchangeToken(shop, token, OFFLINE_TOKEN_TYPE, env);
+    }
+    accessToken = offline.access_token;
+    const encryptedAccess = await encryptToken(accessToken, env);
+    const encryptedRefresh = offline.refresh_token ? await encryptToken(offline.refresh_token, env) : row?.refresh_token_enc || null;
+    const accessExpires = now + Number(offline.expires_in || 3600);
+    const refreshExpires = offline.refresh_token_expires_in ? now + Number(offline.refresh_token_expires_in) : row?.refresh_token_expires_at || null;
+    await env.BILLING_DB.prepare(`
+      INSERT INTO shops (shop_domain, access_token_enc, refresh_token_enc, access_token_expires_at,
+        refresh_token_expires_at, granted_scopes, installed_at, trial_started_at, trial_ends_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(shop_domain) DO UPDATE SET access_token_enc=excluded.access_token_enc,
+        refresh_token_enc=excluded.refresh_token_enc, access_token_expires_at=excluded.access_token_expires_at,
+        refresh_token_expires_at=excluded.refresh_token_expires_at, granted_scopes=excluded.granted_scopes,
+        updated_at=excluded.updated_at
+    `).bind(shop, encryptedAccess, encryptedRefresh, accessExpires, refreshExpires,
+      offline.scope || row?.granted_scopes || "", now, now, now + 3 * 86400, now).run();
+  } else if (!row) {
+    throw new Error("Shop session initialization failed.");
+  }
+  let onlineUser = {};
+  if (needOwnerIdentity) {
+    const online = await exchangeToken(shop, token, ONLINE_TOKEN_TYPE, env);
+    onlineUser = online.associated_user || {};
+  }
+  return { shop, claims, onlineUser, accessToken };
 }
 async function adminGraphql(shop, accessToken, query, variables = {}) {
   const response = await fetch("https://" + shop + "/admin/api/" + API_VERSION + "/graphql.json", {
@@ -133,7 +157,21 @@ async function accessState(shop, env) {
   }
   return { access: "LOCKED", remaining: 0 };
 }
-async function createSubscription(auth, request, env) {
+async function consumeAdvancedUse(shop, env) {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.BILLING_DB.prepare("SELECT trial_started_at, trial_ends_at, subscription_status, subscription_current_period_end FROM shops WHERE shop_domain=?").bind(shop).first();
+  if (!row) return { allowed: false, reason: "TRIAL_NOT_INITIALIZED" };
+  const paid = row.subscription_status === "ACTIVE" && (!row.subscription_current_period_end || row.subscription_current_period_end > now);
+  const trial = row.trial_ends_at && row.trial_ends_at > now;
+  if (!paid && !trial) return { allowed: false, reason: "TRIAL_EXPIRED" };
+  if (paid) return { allowed: true, access: "PREMIUM", remaining: null };
+  await env.BILLING_DB.prepare("INSERT INTO advanced_usage (shop_domain, trial_or_period_key, used_count, updated_at) VALUES (?, 'trial', 0, ?) ON CONFLICT(shop_domain, trial_or_period_key) DO NOTHING").bind(shop, now).run();
+  const result = await env.BILLING_DB.prepare("UPDATE advanced_usage SET used_count=used_count+1, updated_at=? WHERE shop_domain=? AND trial_or_period_key='trial' AND used_count<25").bind(now, shop).run();
+  if (!result.meta?.changes) return { allowed: false, reason: "TRIAL_QUOTA_EXHAUSTED", remaining: 0 };
+  const used = await env.BILLING_DB.prepare("SELECT used_count FROM advanced_usage WHERE shop_domain=? AND trial_or_period_key='trial'").bind(shop).first();
+  return { allowed: true, access: "TRIAL", remaining: Math.max(0, 25 - (used?.used_count || 0)) };
+}
+\nasync function createSubscription(auth, request, env) {
   const state = await accessState(auth.shop, env);
   if (state.access === "GRANTED" || state.access === "PREMIUM") return json({ error: "This store already has premium access." }, 409);
   const row = await env.BILLING_DB.prepare("SELECT first_paid_purchase_at, first_purchase_offer_used FROM shops WHERE shop_domain=?").bind(auth.shop).first();
@@ -150,7 +188,7 @@ async function createSubscription(auth, request, env) {
   const data = await adminGraphql(auth.shop, auth.accessToken, mutation, {
     name: "Genius AI Assistant Premium",
     returnUrl,
-    trialDays: 3,
+    trialDays: 0,
     test: String(env.SHOPIFY_BILLING_TEST_MODE).toLowerCase() === "true",
     lineItems: [{ plan: { appRecurringPricingDetails: { price: { amount, currencyCode: "USD" }, interval: "EVERY_30_DAYS" } } }]
   });
