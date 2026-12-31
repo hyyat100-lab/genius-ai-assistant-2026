@@ -30,6 +30,7 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 @media(max-width:680px){header{padding:14px 17px}.container{width:94%}.workspace{padding:16px}.secondary{margin:8px 0 0}.hero{padding-top:38px}.pricing{grid-template-columns:1fr;padding:21px}.tools{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.tool-card{padding:17px}.tool-card h3{font-size:15px}}
 
 </style>
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
 </head>
 <body>
 <header><div class="logo">✦ Genius AI Assistant</div><div class="plan">AI workspace for Shopify</div></header>
@@ -82,6 +83,32 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 </main>
 <footer>© 2026 Genius AI Assistant. All rights reserved.</footer>
 <script>
+let shopifyBridgeReady = false;
+async function initializeShopifyBridge() {
+  try {
+    const response = await fetch("/api/config");
+    if (!response.ok) return;
+    const config = await response.json();
+    const bridgeScript = document.querySelector('script[src="https://cdn.shopify.com/shopifycloud/app-bridge.js"]');
+    if (bridgeScript && config.apiKey) {
+      bridgeScript.setAttribute("data-api-key", config.apiKey);
+      shopifyBridgeReady = true;
+    }
+  } catch {}
+}
+async function shopifySessionToken() {
+  if (!window.shopify || typeof window.shopify.idToken !== "function") return null;
+  return window.shopify.idToken();
+}
+async function authenticatedFetch(url, options = {}) {
+  const token = await shopifySessionToken();
+  if (!token) throw new Error("Open Genius AI Assistant from your Shopify Admin to use billing-protected features.");
+  const headers = new Headers(options.headers || {});
+  headers.set("Authorization", "Bearer " + token);
+  return fetch(url, { ...options, headers });
+}
+initializeShopifyBridge();
+</script><script>
 "use strict";
 const $ = id => document.getElementById(id);
 let currentTool = "";
