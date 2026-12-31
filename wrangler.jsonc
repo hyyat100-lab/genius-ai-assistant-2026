@@ -25,5 +25,21 @@
       "enabled": true,
       "invocation_logs": true
     }
+  },
+  "preview_urls": true,
+  "previews": {
+    "ai": {
+      "binding": "AI"
+    },
+    "ratelimits": [
+      {
+        "name": "GENERATE_RATE_LIMITER",
+        "namespace_id": "784202",
+        "simple": {
+          "limit": 10,
+          "period": 60
+        }
+      }
+    ]
   }
 }
