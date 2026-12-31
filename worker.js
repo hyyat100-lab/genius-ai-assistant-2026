@@ -1,3 +1,4 @@
+import { handleBillingRequest } from "./billing/runtime.js";
 const ALLOWED_METHODS = "GET, POST, OPTIONS";
 const MAX_PROMPT_LENGTH = 20000;
 const MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
@@ -10,11 +11,20 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": ALLOWED_METHODS,
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin"
     };
     const json = (body, status = 200) =>
       Response.json(body, { status, headers: corsHeaders });
+
+    if (url.pathname === "/api/config" && request.method === "GET") {
+      if (!env.SHOPIFY_API_KEY) return json({ error: "Shopify app API key is not configured." }, 503);
+      return json({ apiKey: env.SHOPIFY_API_KEY });
+    }
+
+    // Shopify billing/auth endpoints are isolated from the existing AI tool routes.
+    const billingResponse = await handleBillingRequest(request, env, corsHeaders);
+    if (billingResponse) return billingResponse;
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
@@ -94,6 +104,28 @@ export default {
         return json({ image: "data:image/jpeg;base64," + result.image });
       } catch {
         return json({ error: "Image generation is temporarily unavailable. Check your Cloudflare Workers AI access and try again." }, 502);
+      }
+    }
+
+    if (url.pathname === "/generate" || url.pathname === "/generate-image") {
+      const tool = url.pathname === "/generate-image" ? "image" : (await request.clone().json().catch(() => ({}))).tool;
+      const advancedTools = String(env.ADVANCED_TOOL_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (advancedTools.includes(String(tool || ""))) {
+        const billingRequest = new Request(new URL("/api/usage/consume", url.origin), {
+          method: "POST",
+          headers: {
+            "Authorization": request.headers.get("Authorization") || "",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ tool })
+        });
+        const quotaResponse = await handleBillingRequest(billingRequest, env, corsHeaders);
+        if (!quotaResponse || !quotaResponse.ok) {
+          const quotaData = await quotaResponse?.json().catch(() => ({}));
+          return json({ error: quotaData?.reason === "TRIAL_QUOTA_EXHAUSTED"
+            ? "Your 25 advanced trial uses are finished. Choose Premium to continue."
+            : quotaData?.error || "Premium access is required for this tool." }, quotaResponse?.status || 402);
+        }
       }
     }
 
@@ -218,7 +250,19 @@ export default {
     }
 
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetResponse = await env.ASSETS.fetch(request);
+      const contentType = assetResponse.headers.get("Content-Type") || "";
+      if (env.SHOPIFY_API_KEY && contentType.includes("text/html")) {
+        const page = await assetResponse.text();
+        const meta = '<meta name="shopify-api-key" content="' + String(env.SHOPIFY_API_KEY).replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" />';
+        const script = '<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>';
+        const injected = page.replace("</head>", meta + "\n" + script + "\n</head>");
+        const headers = new Headers(assetResponse.headers);
+        headers.delete("Content-Length");
+        headers.set("Cache-Control", "no-store");
+        return new Response(injected, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
+      }
+      return assetResponse;
     }
 
     return new Response("Website assets binding missing.", {
