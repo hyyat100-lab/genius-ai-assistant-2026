@@ -58,7 +58,7 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 <h2 id="toolTitle">AI Workspace</h2>
 <p class="workspace-intro" id="toolIntro">Enter your product or business information below. For translation, include the target languages.</p>
 <section id="photoEditor" style="display:none">
- <p class="workspace-intro">Upload a product photo, adjust the image, then download your edited copy. Processing happens in your browser; your photo is not uploaded to our server.</p>
+ <p class="workspace-intro">Browser adjustments (brightness, contrast and color) stay on your device. If you use AI prompt editing, a resized copy of your photo and your prompt are sent to our server and processed by Cloudflare Workers AI.</p>
  <label class="photo-label" for="photoFile">Choose product photo</label><input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp">
    <div id="photoEditorControls" style="display:none">
   <label class="photo-label" for="photoEditPrompt">Describe how you want to edit this photo</label>
@@ -87,7 +87,7 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 <div class="output" id="output"><h3>AI Generated Result</h3><div class="output-text" id="outputText"></div><div class="output-actions"><button class="primary" id="copyBtn" type="button">Copy</button><button class="secondary" id="downloadBtn" type="button">Download</button></div></div>
 <div class="output" id="imageResult"><h3>Generated Image</h3><img id="generatedImage" alt="AI-generated product image" style="display:block;width:100%;max-width:760px;height:auto;border-radius:10px;margin:0 auto"><div class="output-actions"><button class="primary" id="downloadGeneratedImage" type="button">Download Image</button></div><p class="voice-help">AI-generated image: review product details carefully before using it in your Shopify store.</p></div>
 </section>
-<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. AI Image Generator creates images from text descriptions. Exact product appearance is not guaranteed without a reference-image workflow. Select &amp; Photo Editor provides basic browser-based adjustments, not generative AI background removal.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
+<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. AI Image Generator creates images from text descriptions. Exact product appearance is not guaranteed without a reference-image workflow. Basic photo adjustments run in your browser. Prompt-based AI editing sends the resized photo to Cloudflare Workers AI and may be unavailable when model credits are exhausted; no paid credits are purchased automatically.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
 </main>
 <footer>© 2026 Genius AI Assistant. All rights reserved.</footer>
 <script>
