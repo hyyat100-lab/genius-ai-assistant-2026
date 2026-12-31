@@ -167,17 +167,18 @@ async function consumeAdvancedUse(shop, env) {
       shop === String(env.OWNER_SHOP_DOMAIN).toLowerCase()) return { allowed: true, access: "OWNER", remaining: null };
   const row = await env.BILLING_DB.prepare("SELECT trial_started_at, trial_ends_at, subscription_status, subscription_current_period_end FROM shops WHERE shop_domain=?").bind(shop).first();
   if (!row) return { allowed: false, reason: "TRIAL_NOT_INITIALIZED" };
+  const grant = await env.BILLING_DB.prepare("SELECT id FROM access_grants WHERE shop_domain=? AND revoked_at IS NULL AND starts_at<=? AND (expires_at IS NULL OR expires_at>?) LIMIT 1").bind(shop, now, now).first();
+  if (grant) return { allowed: true, access: "GRANTED", remaining: null };
   const paid = row.subscription_status === "ACTIVE" && (!row.subscription_current_period_end || row.subscription_current_period_end > now);
   const trial = row.trial_ends_at && row.trial_ends_at > now;
-  if (!paid && !trial) return { allowed: false, reason: "TRIAL_EXPIRED" };
-  if (paid) return { allowed: true, access: "PREMIUM", remaining: null };
-  await env.BILLING_DB.prepare("INSERT INTO advanced_usage (shop_domain, trial_or_period_key, used_count, updated_at) VALUES (?, 'trial', 0, ?) ON CONFLICT(shop_domain, trial_or_period_key) DO NOTHING").bind(shop, now).run();
-  const result = await env.BILLING_DB.prepare("UPDATE advanced_usage SET used_count=used_count+1, updated_at=? WHERE shop_domain=? AND trial_or_period_key='trial' AND used_count<25").bind(now, shop).run();
-  if (!result.meta?.changes) return { allowed: false, reason: "TRIAL_QUOTA_EXHAUSTED", remaining: 0 };
-  const used = await env.BILLING_DB.prepare("SELECT used_count FROM advanced_usage WHERE shop_domain=? AND trial_or_period_key='trial'").bind(shop).first();
-  return { allowed: true, access: "TRIAL", remaining: Math.max(0, 25 - (used?.used_count || 0)) };
+  if (!paid && !trial) return { allowed: false, reason: "TRIAL_EXPIRED", remaining: 0 };
+  const periodKey = paid ? "period:" + String(row.subscription_current_period_end || Math.floor(now / 2592000)) : "trial";
+  await env.BILLING_DB.prepare("INSERT INTO advanced_usage (shop_domain, trial_or_period_key, used_count, updated_at) VALUES (?, ?, 0, ?) ON CONFLICT(shop_domain, trial_or_period_key) DO NOTHING").bind(shop, periodKey, now).run();
+  const result = await env.BILLING_DB.prepare("UPDATE advanced_usage SET used_count=used_count+1, updated_at=? WHERE shop_domain=? AND trial_or_period_key=? AND used_count<25").bind(now, shop, periodKey).run();
+  if (!result.meta?.changes) return { allowed: false, reason: "QUOTA_EXHAUSTED", remaining: 0 };
+  const used = await env.BILLING_DB.prepare("SELECT used_count FROM advanced_usage WHERE shop_domain=? AND trial_or_period_key=?").bind(shop, periodKey).first();
+  return { allowed: true, access: paid ? "PREMIUM" : "TRIAL", remaining: Math.max(0, 25 - (used?.used_count || 0)) };
 }
-
 async function createSubscription(auth, request, env) {
   const state = await accessState(auth.shop, env);
   if (state.access === "GRANTED" || state.access === "PREMIUM" || state.access === "OWNER") return json({ error: "This store already has premium access." }, 409);
