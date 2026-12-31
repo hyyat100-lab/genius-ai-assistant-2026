@@ -256,7 +256,7 @@ export default {
         const page = await assetResponse.text();
         const meta = '<meta name="shopify-api-key" content="' + String(env.SHOPIFY_API_KEY).replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" />';
         const script = '<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>';
-        const injected = page.replace("</head>", meta + "\\n" + script + "\\n</head>");
+        const injected = page.replace("</head>", meta + "\n" + script + "\n</head>");
         const headers = new Headers(assetResponse.headers);
         headers.delete("Content-Length");
         headers.set("Cache-Control", "no-store");
