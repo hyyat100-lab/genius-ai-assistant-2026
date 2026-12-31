@@ -163,10 +163,10 @@ async function accessState(shop, env) {
 }
 async function consumeAdvancedUse(shop, env) {
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.BILLING_DB.prepare("SELECT trial_started_at, trial_ends_at, subscription_status, subscription_current_period_end FROM shops WHERE shop_domain=?").bind(shop).first();
-  if (!row) return { allowed: false, reason: "TRIAL_NOT_INITIALIZED" };
   if (safeShopDomain(String(env.OWNER_SHOP_DOMAIN || "").toLowerCase()) &&
       shop === String(env.OWNER_SHOP_DOMAIN).toLowerCase()) return { allowed: true, access: "OWNER", remaining: null };
+  const row = await env.BILLING_DB.prepare("SELECT trial_started_at, trial_ends_at, subscription_status, subscription_current_period_end FROM shops WHERE shop_domain=?").bind(shop).first();
+  if (!row) return { allowed: false, reason: "TRIAL_NOT_INITIALIZED" };
   const paid = row.subscription_status === "ACTIVE" && (!row.subscription_current_period_end || row.subscription_current_period_end > now);
   const trial = row.trial_ends_at && row.trial_ends_at > now;
   if (!paid && !trial) return { allowed: false, reason: "TRIAL_EXPIRED" };
@@ -180,7 +180,7 @@ async function consumeAdvancedUse(shop, env) {
 
 async function createSubscription(auth, request, env) {
   const state = await accessState(auth.shop, env);
-  if (state.access === "GRANTED" || state.access === "PREMIUM") return json({ error: "This store already has premium access." }, 409);
+  if (state.access === "GRANTED" || state.access === "PREMIUM" || state.access === "OWNER") return json({ error: "This store already has premium access." }, 409);
   const row = await env.BILLING_DB.prepare("SELECT first_paid_purchase_at, first_purchase_offer_used FROM shops WHERE shop_domain=?").bind(auth.shop).first();
   const firstPurchase = !row?.first_paid_purchase_at && !row?.first_purchase_offer_used;
   const amount = firstPurchase ? 19 : 25;
