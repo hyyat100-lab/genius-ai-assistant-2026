@@ -177,7 +177,8 @@ async function consumeAdvancedUse(shop, env) {
   const used = await env.BILLING_DB.prepare("SELECT used_count FROM advanced_usage WHERE shop_domain=? AND trial_or_period_key='trial'").bind(shop).first();
   return { allowed: true, access: "TRIAL", remaining: Math.max(0, 25 - (used?.used_count || 0)) };
 }
-\nasync function createSubscription(auth, request, env) {
+
+async function createSubscription(auth, request, env) {
   const state = await accessState(auth.shop, env);
   if (state.access === "GRANTED" || state.access === "PREMIUM") return json({ error: "This store already has premium access." }, 409);
   const row = await env.BILLING_DB.prepare("SELECT first_paid_purchase_at, first_purchase_offer_used FROM shops WHERE shop_domain=?").bind(auth.shop).first();
