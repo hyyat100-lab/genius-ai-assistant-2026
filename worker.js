@@ -84,7 +84,8 @@ export default {
       try {
         const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {
           prompt: "Edit the supplied image according to the user's instruction. Preserve the real product identity, shape, proportions, color and details unless the instruction explicitly asks to change them. Do not invent logos, text, accessories or product features. " + prompt.trim(),
-          input_image: inputImage,
+          // Workers AI expects the base64 payload or an image URL, not the data-URL prefix.
+          input_image: inputImage.replace(/^data:image\\/(png|jpeg|webp);base64,/i, ""),
           output_format: "jpeg"
         });
         const imageUrl = result?.image || result?.result?.image;
@@ -103,7 +104,11 @@ export default {
           imageData = "data:" + contentType + ";base64," + btoa(binary);
         }
         return json({ image: imageData });
-      } catch { return json({ error: "AI photo editing is temporarily unavailable. Check Workers AI model access and try again." }, 502); }
+      } catch (error) {
+        console.error("Photo editing failed:", error);
+        const detail = typeof error?.message === "string" ? error.message.slice(0, 240) : "Unknown Workers AI error";
+        return json({ error: "Photo editing failed: " + detail }, 502);
+      }
     }
 
     if (url.pathname === "/generate-image") {
