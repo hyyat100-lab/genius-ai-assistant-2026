@@ -250,7 +250,19 @@ export default {
     }
 
     if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetResponse = await env.ASSETS.fetch(request);
+      const contentType = assetResponse.headers.get("Content-Type") || "";
+      if (env.SHOPIFY_API_KEY && contentType.includes("text/html")) {
+        const page = await assetResponse.text();
+        const meta = '<meta name="shopify-api-key" content="' + String(env.SHOPIFY_API_KEY).replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" />';
+        const script = '<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>';
+        const injected = page.replace("</head>", meta + "\\n" + script + "\\n</head>");
+        const headers = new Headers(assetResponse.headers);
+        headers.delete("Content-Length");
+        headers.set("Cache-Control", "no-store");
+        return new Response(injected, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
+      }
+      return assetResponse;
     }
 
     return new Response("Website assets binding missing.", {
