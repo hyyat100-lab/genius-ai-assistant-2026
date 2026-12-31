@@ -53,6 +53,8 @@ async function exchangeToken(shop, idToken, requestedTokenType, env) {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
+      client_id: env.SHOPIFY_API_KEY,
+      client_secret: env.SHOPIFY_API_SECRET,
       grant_type: TOKEN_EXCHANGE_GRANT,
       subject_token: idToken,
       subject_token_type: ID_TOKEN_TYPE,
