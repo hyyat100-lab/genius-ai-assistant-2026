@@ -291,6 +291,27 @@ async function handleWebhook(request, env, topic) {
   return json({ success: true });
 }
 
+async function registerLifecycleWebhooks(auth, env) {
+  const endpoint = env.SHOPIFY_APP_URL || "";
+  if (!endpoint.startsWith("https://")) return;
+  const topics = [
+    ["APP_SUBSCRIPTIONS_UPDATE", endpoint + "/api/webhooks/app-subscriptions-update"],
+    ["APP_UNINSTALLED", endpoint + "/api/webhooks/app-uninstalled"]
+  ];
+  const query = `mutation RegisterWebhook($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
+    webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
+      webhookSubscription { id }
+      userErrors { field message }
+    }
+  }`;
+  for (const [topic, uri] of topics) {
+    const data = await adminGraphql(auth.shop, auth.accessToken, query, {
+      topic, webhookSubscription: { uri, format: "JSON" }
+    });
+    const result = data?.webhookSubscriptionCreate;
+    if (result?.userErrors?.length) throw new Error("Shopify webhook registration failed: " + result.userErrors[0].message);
+  }
+}
 export async function handleBillingRequest(request, env, corsHeaders = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -314,6 +335,11 @@ export async function handleBillingRequest(request, env, corsHeaders = {}) {
     return response;
   }
   if (path === "/api/session" && request.method === "GET") {
+    if (env.SHOPIFY_APP_URL) {
+      try { await registerLifecycleWebhooks(auth, env); } catch (error) {
+        return json({ error: error.message || "Webhook setup failed." }, 502, corsHeaders);
+      }
+    }
     const state = await accessState(auth.shop, env);
     return json({ shop: auth.shop, access: state.access, trialStartedAt: state.trialStartedAt || null,
       trialEndsAt: state.trialEndsAt || null, advancedUsesRemaining: state.remaining }, 200, corsHeaders);
