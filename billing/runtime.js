@@ -138,6 +138,8 @@ async function adminGraphql(shop, accessToken, query, variables = {}) {
 }
 async function accessState(shop, env) {
   const now = Math.floor(Date.now() / 1000);
+  if (safeShopDomain(String(env.OWNER_SHOP_DOMAIN || "").toLowerCase()) &&
+      shop === String(env.OWNER_SHOP_DOMAIN).toLowerCase()) return { access: "OWNER", remaining: null };
   const row = await env.BILLING_DB.prepare("SELECT * FROM shops WHERE shop_domain=?").bind(shop).first();
   if (!row) return { access: "TRIAL", trialStartedAt: now, trialEndsAt: now + 3 * 86400, remaining: 25 };
   const grant = await env.BILLING_DB.prepare(`
@@ -161,6 +163,8 @@ async function consumeAdvancedUse(shop, env) {
   const now = Math.floor(Date.now() / 1000);
   const row = await env.BILLING_DB.prepare("SELECT trial_started_at, trial_ends_at, subscription_status, subscription_current_period_end FROM shops WHERE shop_domain=?").bind(shop).first();
   if (!row) return { allowed: false, reason: "TRIAL_NOT_INITIALIZED" };
+  if (safeShopDomain(String(env.OWNER_SHOP_DOMAIN || "").toLowerCase()) &&
+      shop === String(env.OWNER_SHOP_DOMAIN).toLowerCase()) return { allowed: true, access: "OWNER", remaining: null };
   const paid = row.subscription_status === "ACTIVE" && (!row.subscription_current_period_end || row.subscription_current_period_end > now);
   const trial = row.trial_ends_at && row.trial_ends_at > now;
   if (!paid && !trial) return { allowed: false, reason: "TRIAL_EXPIRED" };
@@ -298,7 +302,7 @@ export async function handleBillingRequest(request, env, corsHeaders = {}) {
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Method not allowed." }, 405, corsHeaders);
   let auth;
   try {
-    auth = await authenticate(request, env);
+    auth = await authenticate(request, env, path.startsWith("/api/owner/"));
   } catch (error) {
     const response = json({ error: error.message || "Shopify authentication failed." }, 401, {
       ...corsHeaders,
@@ -310,6 +314,13 @@ export async function handleBillingRequest(request, env, corsHeaders = {}) {
     const state = await accessState(auth.shop, env);
     return json({ shop: auth.shop, access: state.access, trialStartedAt: state.trialStartedAt || null,
       trialEndsAt: state.trialEndsAt || null, advancedUsesRemaining: state.remaining }, 200, corsHeaders);
+  }
+  if (path === "/api/usage/consume" && request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    const allowedTools = String(env.ADVANCED_TOOL_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
+    if (!allowedTools.includes(String(body.tool || ""))) return json({ allowed: true, metered: false }, 200, corsHeaders);
+    const result = await consumeAdvancedUse(auth.shop, env);
+    return json(result, result.allowed ? 200 : 402, corsHeaders);
   }
   if (path === "/api/billing/create" && request.method === "POST") {
     return createSubscription(auth, request, env);
