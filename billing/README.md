@@ -20,10 +20,10 @@ Shopify references:
 
 ## D1 setup required
 1. Create a Cloudflare D1 database named `genius-ai-assistant-billing`.
-2. Bind it to the Worker with variable name `DB`.
-3. Apply `schema.sql` to that database.
+2. Bind it to the Worker with variable name `BILLING_DB`.
+3. Apply `billing/schema.sql` to that database.
 4. Add Worker secrets `SHOPIFY_API_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `OWNER_SHOP_DOMAIN`. Never put secret values in GitHub or the browser.
-5. Add the actual D1 database ID to `wrangler.jsonc` only after the database exists.
+5. The D1 database ID is already configured in `wrangler.jsonc`.
 
 ## Security requirements before enabling billing
 - Verify Shopify ID-token signature, issuer, audience, destination, expiry, and not-before claims.
