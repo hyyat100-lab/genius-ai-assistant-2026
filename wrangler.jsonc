@@ -32,5 +32,21 @@
       "database_name": "genius-ai-assistant-billing",
       "database_id": "8c3441a9-2b76-417a-8744-053e93ee1cb8"
     }
-  ]
+  ],
+  "preview_urls": true,
+  "previews": {
+    "ai": {
+      "binding": "AI"
+    },
+    "ratelimits": [
+      {
+        "name": "GENERATE_RATE_LIMITER",
+        "namespace_id": "784202",
+        "simple": {
+          "limit": 10,
+          "period": 60
+        }
+      }
+    ]
+  }
 }
