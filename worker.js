@@ -102,6 +102,28 @@ export default {
       }
     }
 
+    if (url.pathname === "/generate" || url.pathname === "/generate-image") {
+      const tool = url.pathname === "/generate-image" ? "image" : (await request.clone().json().catch(() => ({}))).tool;
+      const advancedTools = String(env.ADVANCED_TOOL_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (advancedTools.includes(String(tool || ""))) {
+        const billingRequest = new Request(new URL("/api/usage/consume", url.origin), {
+          method: "POST",
+          headers: {
+            "Authorization": request.headers.get("Authorization") || "",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ tool })
+        });
+        const quotaResponse = await handleBillingRequest(billingRequest, env, corsHeaders);
+        if (!quotaResponse || !quotaResponse.ok) {
+          const quotaData = await quotaResponse?.json().catch(() => ({}));
+          return json({ error: quotaData?.reason === "TRIAL_QUOTA_EXHAUSTED"
+            ? "Your 25 advanced trial uses are finished. Choose Premium to continue."
+            : quotaData?.error || "Premium access is required for this tool." }, quotaResponse?.status || 402);
+        }
+      }
+    }
+
     if (url.pathname === "/generate") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to generate an AI response." }, 405);
