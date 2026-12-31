@@ -298,8 +298,8 @@ async function registerLifecycleWebhooks(auth, env) {
   const endpoint = env.SHOPIFY_APP_URL || "";
   if (!endpoint.startsWith("https://")) return;
   const topics = [
-    ["APP_SUBSCRIPTIONS_UPDATE", endpoint + "/api/webhooks/app-subscriptions-update"],
-    ["APP_UNINSTALLED", endpoint + "/api/webhooks/app-uninstalled"]
+    ["APP_SUBSCRIPTIONS_UPDATE", "app_subscriptions/update", endpoint + "/api/webhooks/app-subscriptions-update"],
+    ["APP_UNINSTALLED", "app/uninstalled", endpoint + "/api/webhooks/app-uninstalled"]
   ];
   const query = `mutation RegisterWebhook($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
     webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
@@ -307,12 +307,17 @@ async function registerLifecycleWebhooks(auth, env) {
       userErrors { field message }
     }
   }`;
-  for (const [topic, uri] of topics) {
+  for (const [topic, dbTopic, uri] of topics) {
+    const saved = await env.BILLING_DB.prepare("SELECT webhook_id FROM webhook_registrations WHERE shop_domain=? AND topic=?").bind(auth.shop, dbTopic).first();
+    if (saved?.webhook_id) continue;
     const data = await adminGraphql(auth.shop, auth.accessToken, query, {
       topic, webhookSubscription: { uri, format: "JSON" }
     });
     const result = data?.webhookSubscriptionCreate;
-    if (result?.userErrors?.length) throw new Error("Shopify webhook registration failed: " + result.userErrors[0].message);
+    if (result?.userErrors?.length || !result?.webhookSubscription?.id) {
+      throw new Error("Shopify webhook registration failed: " + (result?.userErrors?.[0]?.message || "No webhook ID returned."));
+    }
+    await env.BILLING_DB.prepare("INSERT OR REPLACE INTO webhook_registrations (shop_domain, topic, webhook_id, registered_at) VALUES (?, ?, ?, ?)").bind(auth.shop, dbTopic, result.webhookSubscription.id, Math.floor(Date.now()/1000)).run();
   }
 }
 export async function handleBillingRequest(request, env, corsHeaders = {}) {
