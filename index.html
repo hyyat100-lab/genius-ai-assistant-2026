@@ -37,7 +37,10 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 <main class="container">
 <section class="pricing" aria-label="Premium plan pricing">
  <div><div class="plan" style="display:inline-block;margin-bottom:13px">3-DAY FREE TRIAL</div><h2>Unlock more with Premium</h2><p>Explore the AI toolkit during your trial. Your 25 advanced generations are shared across all advanced features, so you can spend them on the tools that matter most to your store.</p><div class="trial-points"><span>✓ All basic AI tools</span><span>✓ Advanced features included</span><span>✓ 25 shared advanced uses</span><span>✓ Priority support</span></div></div>
- <div class="price-box"><div><span class="old-price">$25</span><span class="new-price">$19</span></div><div class="price-period">per month · first purchase offer</div><div class="price-note">Returning customers: $25/month</div><p style="font-size:11px;margin-top:12px">Pricing preview only. Shopify billing and trial enforcement are not active yet.</p></div>
+ <div class="price-box"><div><span class="old-price">$25</span><span class="new-price">$19</span></div><div class="price-period">per month · first purchase offer</div><div class="price-note">Returning customers: $25/month</div>
+  <button class="primary" id="startPremiumBtn" type="button" style="width:100%;margin-top:16px">Start Premium</button>
+  <div id="billingStatus" class="status" aria-live="polite">Open this app inside Shopify Admin to check your plan.</div>
+  <p style="font-size:11px;margin-top:12px">A Shopify confirmation screen will appear before any charge is approved.</p></div>
 </section>
 <h2 class="section-title">AI Tools</h2>
 <div class="tools">
@@ -107,6 +110,43 @@ async function authenticatedFetch(url, options = {}) {
   if (token) headers.set("Authorization", "Bearer " + token);
   return fetch(url, { ...options, headers });
 }
+async function refreshBillingStatus() {
+  const status = document.getElementById("billingStatus");
+  if (!status) return;
+  try {
+    const response = await authenticatedFetch("/api/session");
+    if (!response.ok) return;
+    const data = await response.json();
+    const labels = {
+      OWNER: "Owner access · Unlimited",
+      GRANTED: "Free access granted",
+      PREMIUM: "Premium active",
+      TRIAL: "Free trial active · " + (data.advancedUsesRemaining ?? 25) + " advanced uses remaining",
+      LOCKED: "Trial ended · Choose Premium to continue"
+    };
+    status.textContent = labels[data.access] || "Plan status: " + data.access;
+  } catch {}
+}
+async function startPremium() {
+  const button = document.getElementById("startPremiumBtn");
+  const status = document.getElementById("billingStatus");
+  button.disabled = true;
+  status.textContent = "Connecting to Shopify billing...";
+  try {
+    const response = await authenticatedFetch("/api/billing/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not start Shopify billing.");
+    if (!data.confirmationUrl) throw new Error("Shopify did not return a confirmation URL.");
+    window.top.location.href = data.confirmationUrl;
+  } catch (error) {
+    status.textContent = error.message || "Billing request failed.";
+  } finally {
+    button.disabled = false;
+  }
+}
+document.getElementById("startPremiumBtn")?.addEventListener("click", startPremium);
+window.addEventListener("load", () => setTimeout(refreshBillingStatus, 900));
+
 initializeShopifyBridge();
 </script><script>
 "use strict";
