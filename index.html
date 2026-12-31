@@ -221,7 +221,7 @@ async function generateImage(){
  button.disabled=true;button.textContent="Creating image...";$("imageResult").style.display="none";$("output").style.display="none";
  setStatus("AI image is being generated. This can take up to a minute...");
  try{
-  const response=await authenticatedFetch("/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:input}),signal:controller.signal});
+  const response=await authenticatedFetch("/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:input,tool:"image"}),signal:controller.signal});
   let data;try{data=await response.json();}catch{throw new Error("The image service returned an unreadable response.");}
   if(!response.ok)throw new Error(data?.error||"Image generation failed ("+response.status+").");
   if(typeof data?.image!=="string"||!data.image.startsWith("data:image/"))throw new Error("No image was returned. Please try another description.");
