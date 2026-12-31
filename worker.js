@@ -85,7 +85,7 @@ export default {
         const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {
           prompt: "Edit the supplied image according to the user's instruction. Preserve the real product identity, shape, proportions, color and details unless the instruction explicitly asks to change them. Do not invent logos, text, accessories or product features. " + prompt.trim(),
           // Workers AI expects the base64 payload or an image URL, not the data-URL prefix.
-          input_image: inputImage.replace(/^data:image\\/(png|jpeg|webp);base64,/i, ""),
+          input_image: inputImage.replace(/^data:image\/(png|jpeg|webp);base64,/i, ""),
           output_format: "jpeg"
         });
         const imageUrl = result?.image || result?.result?.image;
