@@ -186,6 +186,9 @@ async function createSubscription(auth, request, env) {
   const row = await env.BILLING_DB.prepare("SELECT first_paid_purchase_at, first_purchase_offer_used FROM shops WHERE shop_domain=?").bind(auth.shop).first();
   const firstPurchase = !row?.first_paid_purchase_at && !row?.first_purchase_offer_used;
   const amount = firstPurchase ? 19 : 25;
+  const remainingTrialDays = state.access === "TRIAL" && state.trialEndsAt
+    ? Math.max(0, Math.ceil((state.trialEndsAt - Math.floor(Date.now() / 1000)) / 86400))
+    : 0;
   const returnUrl = env.SHOPIFY_APP_URL || new URL(request.url).origin + "/?billing=return";
   const mutation = `mutation CreateSubscription($name: String!, $returnUrl: URL!, $trialDays: Int!, $test: Boolean!, $lineItems: [AppSubscriptionLineItemInput!]!) {
     appSubscriptionCreate(name: $name, returnUrl: $returnUrl, trialDays: $trialDays, test: $test, lineItems: $lineItems) {
@@ -197,7 +200,7 @@ async function createSubscription(auth, request, env) {
   const data = await adminGraphql(auth.shop, auth.accessToken, mutation, {
     name: "Genius AI Assistant Premium",
     returnUrl,
-    trialDays: 0,
+    trialDays: remainingTrialDays,
     test: String(env.SHOPIFY_BILLING_TEST_MODE).toLowerCase() === "true",
     lineItems: [{ plan: { appRecurringPricingDetails: { price: { amount, currencyCode: "USD" }, interval: "EVERY_30_DAYS" } } }]
   });
@@ -330,8 +333,8 @@ export async function handleBillingRequest(request, env, corsHeaders = {}) {
   };
   if (webhookTopics[path] && request.method === "POST") return handleWebhook(request, env, webhookTopics[path]);
   if (!path.startsWith("/api/")) return null;
-  if (!requiredEnv(env)) return json({ error: "Billing setup is incomplete. Configure Shopify credentials, token encryption key and D1 binding." }, 503, corsHeaders);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  if (!requiredEnv(env)) return json({ error: "Billing setup is incomplete. Configure Shopify credentials, token encryption key and D1 binding." }, 503, corsHeaders);
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "Method not allowed." }, 405, corsHeaders);
   let auth;
   try {
@@ -365,6 +368,11 @@ export async function handleBillingRequest(request, env, corsHeaders = {}) {
   }
   if (path === "/api/billing/status" && request.method === "GET") {
     return json(await accessState(auth.shop, env), 200, corsHeaders);
+  }
+  if (path === "/api/owner/grants" && request.method === "GET") {
+    await ownerAuth(auth, env);
+    const rows = await env.BILLING_DB.prepare("SELECT id, shop_domain, grant_type, starts_at, expires_at, reason, created_at FROM access_grants WHERE revoked_at IS NULL ORDER BY created_at DESC LIMIT 200").all();
+    return json({ grants: rows.results || [] }, 200, corsHeaders);
   }
   if (path === "/api/owner/grants" && request.method === "POST") {
     const body = await request.json().catch(() => ({}));
