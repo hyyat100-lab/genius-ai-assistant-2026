@@ -68,6 +68,44 @@ export default {
       }
     }
 
+    if (url.pathname === "/edit-photo") {
+      if (request.method !== "POST") return json({ error: "Use POST to edit a photo." }, 405);
+      if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return json({ error: "Request must use application/json." }, 415);
+      if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Cloudflare Workers AI is not connected to this Worker." }, 503);
+      if (!env.GENERATE_RATE_LIMITER) return json({ error: "API protection is not configured." }, 503);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try { const { success } = await env.GENERATE_RATE_LIMITER.limit({ key: clientIp }); if (!success) return json({ error: "Too many AI requests. Please wait one minute and try again." }, 429); }
+      catch { return json({ error: "AI protection is temporarily unavailable. Please try again later." }, 503); }
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid request format." }, 400); }
+      const prompt = body?.prompt, inputImage = body?.image;
+      if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 2000) return json({ error: "Enter a photo-editing prompt under 2,000 characters." }, 400);
+      if (typeof inputImage !== "string" || !/^data:image\/(png|jpeg|webp);base64,/i.test(inputImage) || inputImage.length > 8_000_000) return json({ error: "Please upload a valid image smaller than 6 MB." }, 400);
+      try {
+        const result = await env.AI.run("black-forest-labs/flux-1-kontext-pro", {
+          prompt: "Edit the supplied image according to the user's instruction. Preserve the real product identity, shape, proportions, color and details unless the instruction explicitly asks to change them. Do not invent logos, text, accessories or product features. " + prompt.trim(),
+          input_image: inputImage,
+          output_format: "jpeg"
+        });
+        const imageUrl = result?.image || result?.result?.image;
+        if (typeof imageUrl !== "string") return json({ error: "The AI photo editor did not return an image." }, 502);
+        let imageData;
+        if (imageUrl.startsWith("data:image/")) imageData = imageUrl;
+        else {
+          const imageResponse = await fetch(imageUrl);
+          if (!imageResponse.ok) return json({ error: "Could not retrieve the edited image." }, 502);
+          const contentType = imageResponse.headers.get("Content-Type") || "image/jpeg";
+          if (!contentType.startsWith("image/")) return json({ error: "The editor returned an invalid image file." }, 502);
+          const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+          if (!bytes.length || bytes.length > 10_000_000) return json({ error: "The edited image is too large to return." }, 502);
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+          imageData = "data:" + contentType + ";base64," + btoa(binary);
+        }
+        return json({ image: imageData });
+      } catch { return json({ error: "AI photo editing is temporarily unavailable. Check Workers AI model access and try again." }, 502); }
+    }
+
     if (url.pathname === "/generate-image") {
       if (request.method !== "POST") return json({ error: "Use POST to generate an image." }, 405);
       if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return json({ error: "Request must use application/json." }, 415);
