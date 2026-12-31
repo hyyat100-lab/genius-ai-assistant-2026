@@ -58,18 +58,9 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 <h2 id="toolTitle">AI Workspace</h2>
 <p class="workspace-intro" id="toolIntro">Enter your product or business information below. For translation, include the target languages.</p>
 <section id="photoEditor" style="display:none">
- <p class="workspace-intro">Browser adjustments (brightness, contrast and color) stay on your device. If you use AI prompt editing, a resized copy of your photo and your prompt are sent to our server and processed by Cloudflare Workers AI.</p>
+ <p class="workspace-intro">Free photo adjustments run directly in your browser. Your photo stays on your device.</p>
  <label class="photo-label" for="photoFile">Choose product photo</label><input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp">
    <div id="photoEditorControls" style="display:none">
-  <label class="photo-label" for="photoEditPrompt">Describe how you want to edit this photo</label>
-  <textarea id="photoEditPrompt" maxlength="2000" style="min-height:100px" placeholder="Example: Make the background clean white, add soft studio lighting and a natural shadow. Keep the product exactly the same."></textarea>
-  <div class="photo-actions"><button class="primary" id="aiEditPhotoBtn" type="button">Edit Photo with AI</button></div>
-  <div id="aiPhotoStatus" class="status" role="status"></div>
-  <div id="aiPhotoResult" class="output" style="display:none">
-   <h3>AI Edited Photo</h3>
-   <img id="aiEditedPhoto" alt="AI-edited product photo" style="display:block;width:100%;max-width:760px;height:auto;border-radius:10px;margin:0 auto">
-   <div class="photo-actions"><button class="primary" id="downloadAIPhotoBtn" type="button">Download AI Edited Photo</button></div>
-  </div>
   <div class="photo-preview-wrap"><canvas id="photoCanvas" aria-label="Photo preview"></canvas></div>
   <div class="photo-slider"><label for="photoBrightness">Brightness <span id="brightnessValue">100%</span></label><input id="photoBrightness" type="range" min="50" max="150" value="100"></div>
   <div class="photo-slider"><label for="photoContrast">Contrast <span id="contrastValue">100%</span></label><input id="photoContrast" type="range" min="50" max="150" value="100"></div>
@@ -87,7 +78,7 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 <div class="output" id="output"><h3>AI Generated Result</h3><div class="output-text" id="outputText"></div><div class="output-actions"><button class="primary" id="copyBtn" type="button">Copy</button><button class="secondary" id="downloadBtn" type="button">Download</button></div></div>
 <div class="output" id="imageResult"><h3>Generated Image</h3><img id="generatedImage" alt="AI-generated product image" style="display:block;width:100%;max-width:760px;height:auto;border-radius:10px;margin:0 auto"><div class="output-actions"><button class="primary" id="downloadGeneratedImage" type="button">Download Image</button></div><p class="voice-help">AI-generated image: review product details carefully before using it in your Shopify store.</p></div>
 </section>
-<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. AI Image Generator creates images from text descriptions. Exact product appearance is not guaranteed without a reference-image workflow. Basic photo adjustments run in your browser. Prompt-based AI editing sends the resized photo to Cloudflare Workers AI and may be unavailable when model credits are exhausted; no paid credits are purchased automatically.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
+<div class="notice"><strong>Important:</strong> AI results should be reviewed before publishing. Store Analysis uses only information you provide; it does not access live Shopify analytics or orders. AI Image Generator creates images from text descriptions. Exact product appearance is not guaranteed without a reference-image workflow. Basic photo adjustments run in your browser. Photo brightness, contrast and color adjustments run locally in your browser without sending the image to our server.<br><br><strong>Billing:</strong> The proposed Premium price is $19/month. Shopify billing is not active until the billing integration is completed.</div>
 </main>
 <footer>© 2026 Genius AI Assistant. All rights reserved.</footer>
 <script>
@@ -282,32 +273,6 @@ function loadPhotoFile(file){
  photoImage.onerror=()=>setStatus("Could not open this image. Please try another file.",true);
  photoImage.src=photoObjectUrl;
 }
-let aiEditedPhotoUrl=null;
-async function editPhotoWithAI(){
- if(!photoImage){$("aiPhotoStatus").textContent="Pehle product photo select karein.";return;}
- const prompt=$("photoEditPrompt").value.trim();
- if(!prompt){$("aiPhotoStatus").textContent="Pehle batayein photo mein kya change karna hai.";return;}
- const button=$("aiEditPhotoBtn");button.disabled=true;button.textContent="AI photo edit ho rahi hai...";
- $("aiPhotoStatus").textContent="AI aapki photo aur prompt process kar raha hai. Thora wait karein...";
- $("aiPhotoResult").style.display="none";
- try{
-  const canvas=document.createElement("canvas"),maxSide=1024,scale=Math.min(1,maxSide/Math.max(photoImage.naturalWidth,photoImage.naturalHeight));
-  canvas.width=Math.round(photoImage.naturalWidth*scale);canvas.height=Math.round(photoImage.naturalHeight*scale);
-  canvas.getContext("2d").drawImage(photoImage,0,0,canvas.width,canvas.height);
-  const image=canvas.toDataURL("image/jpeg",0.86);
-  const response=await fetch("/edit-photo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,image})});
-  let data;try{data=await response.json();}catch{throw new Error("Server se valid response nahi mila.");}
-  if(!response.ok)throw new Error(data?.error||"AI photo editing failed.");
-  if(typeof data?.image!=="string"||!data.image.startsWith("data:image/"))throw new Error("Edited photo receive nahi hui.");
-  $("aiEditedPhoto").src=data.image;$("aiPhotoResult").style.display="block";
-  $("aiPhotoStatus").textContent="Photo AI se edit ho gayi. Neeche se download karein.";
- }catch(error){$("aiPhotoStatus").textContent=error.message||"Photo edit nahi ho saki. Dobara try karein.";}
- finally{button.disabled=false;button.textContent="Edit Photo with AI";}
-}
-function downloadAIEditedPhoto(){
- const src=$("aiEditedPhoto").src;if(!src)return;
- const a=document.createElement("a");a.href=src;a.download="genius-ai-ai-edited-photo.jpg";document.body.appendChild(a);a.click();a.remove();
-}
 function downloadEditedPhoto(){
  if(!photoImage)return;
  const canvas=$("photoCanvas");
@@ -320,7 +285,7 @@ $("photoFile").addEventListener("change",e=>loadPhotoFile(e.target.files&&e.targ
 ["photoBrightness","photoContrast","photoSaturation"].forEach(id=>$(id).addEventListener("input",renderPhoto));
 $("resetPhotoBtn").addEventListener("click",resetPhotoAdjustments);
 $("downloadPhotoBtn").addEventListener("click",downloadEditedPhoto);
-$("aiEditPhotoBtn").addEventListener("click",editPhotoWithAI);$("downloadAIPhotoBtn").addEventListener("click",downloadAIEditedPhoto);
+
 
 document.querySelectorAll("[data-tool]").forEach(card=>{card.addEventListener("click",()=>openTool(card.dataset.tool));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openTool(card.dataset.tool);}});});
 document.querySelectorAll("[data-coming]").forEach(card=>{card.addEventListener("click",()=>alert("This feature is coming soon."));card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();alert("This feature is coming soon.");}});});
