@@ -85,21 +85,6 @@ footer{text-align:center;padding:24px;color:#9294a5;border-top:1px solid var(--l
 </main>
 <footer>© 2026 Genius AI Assistant. All rights reserved.</footer>
 <script>
-let shopifyBridgeReady = false;
-async function initializeShopifyBridge() {
-  try {
-    const response = await fetch("/api/config");
-    if (!response.ok) return;
-    const config = await response.json();
-    if (config.apiKey && !window.shopify) {
-      const bridgeScript = document.createElement("script");
-      bridgeScript.src = "https://cdn.shopify.com/shopifycloud/app-bridge.js";
-      bridgeScript.dataset.apiKey = config.apiKey;
-      bridgeScript.onload = () => { shopifyBridgeReady = !!window.shopify; };
-      document.head.appendChild(bridgeScript);
-    }
-  } catch {}
-}
 async function shopifySessionToken() {
   if (!window.shopify || typeof window.shopify.idToken !== "function") return null;
   return window.shopify.idToken();
