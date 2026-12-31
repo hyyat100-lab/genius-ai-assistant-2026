@@ -1,8 +1,8 @@
 const API_VERSION = "2026-04";
 const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
 const ID_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:id_token";
-const OFFLINE_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:offline-access-token";
-const ONLINE_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:online-access-token";
+const OFFLINE_TOKEN_TYPE = "urn:shopify:params:oauth:token-type:offline-access-token";
+const ONLINE_TOKEN_TYPE = "urn:shopify:params:oauth:token-type:online-access-token";
 const encoder = new TextEncoder();
 
 function b64urlDecode(value) {
@@ -96,7 +96,7 @@ async function authenticate(request, env, needOwnerIdentity = false) {
       const refreshToken = await decryptToken(row.refresh_token_enc, env);
       const response = await fetch("https://" + shop + "/admin/oauth/access_token", {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken })
+        body: new URLSearchParams({ client_id: env.SHOPIFY_API_KEY, client_secret: env.SHOPIFY_API_SECRET, grant_type: "refresh_token", refresh_token: refreshToken })
       });
       offline = await response.json().catch(() => ({}));
       if (!response.ok || !offline.access_token) throw new Error("Shopify offline token refresh failed.");
@@ -265,7 +265,7 @@ async function handleWebhook(request, env, topic) {
   if (!await verifyWebhook(request, rawBody, env)) return json({ error: "Invalid webhook signature." }, 401);
   const shop = (request.headers.get("X-Shopify-Shop-Domain") || "").toLowerCase();
   const eventId = request.headers.get("X-Shopify-Webhook-Id") || "";
-  if (!safeShopDomain(shop) || !eventId) return json({ error: "Invalid webhook metadata." }, 400);
+  if (!safeShopDomain(shop) || !eventId || request.headers.get("X-Shopify-Topic") !== topic) return json({ error: "Invalid webhook metadata." }, 400);
   let payload;
   try { payload = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook JSON." }, 400); }
   const now = Math.floor(Date.now() / 1000);
@@ -273,9 +273,10 @@ async function handleWebhook(request, env, topic) {
     .bind(eventId, shop, topic, rawBody.slice(0, 50000), now).run();
   if (!inserted.meta?.changes) return json({ success: true, duplicate: true });
   if (topic === "app_subscriptions/update") {
-    const status = String(payload.status || "UNKNOWN").toUpperCase();
-    const gid = payload.admin_graphql_api_id || payload.id || null;
-    const periodEnd = payload.current_period_end ? Math.floor(new Date(payload.current_period_end).getTime() / 1000) : null;
+    const subscription = payload.app_subscription || payload;
+    const status = String(subscription.status || "UNKNOWN").toUpperCase();
+    const gid = subscription.admin_graphql_api_id || subscription.id || null;
+    const periodEnd = subscription.current_period_end ? Math.floor(new Date(subscription.current_period_end).getTime() / 1000) : null;
     await env.BILLING_DB.prepare(`
       UPDATE shops SET subscription_gid=COALESCE(?, subscription_gid), subscription_status=?,
         subscription_current_period_end=?, first_paid_purchase_at=CASE
@@ -287,6 +288,7 @@ async function handleWebhook(request, env, topic) {
   } else if (topic === "app/uninstalled") {
     await env.BILLING_DB.prepare("UPDATE shops SET access_token_enc=NULL, refresh_token_enc=NULL, subscription_status='CANCELLED', uninstalled_at=?, updated_at=? WHERE shop_domain=?")
       .bind(now, now, shop).run();
+    await env.BILLING_DB.prepare("DELETE FROM webhook_registrations WHERE shop_domain=?").bind(shop).run();
   }
   return json({ success: true });
 }
