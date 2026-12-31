@@ -25,5 +25,12 @@
       "enabled": true,
       "invocation_logs": true
     }
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "BILLING_DB",
+      "database_name": "genius-ai-assistant-billing",
+      "database_id": "8c3441a9-2b76-417a-8744-053e93ee1cb8"
+    }
+  ]
 }
