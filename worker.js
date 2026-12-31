@@ -17,6 +17,11 @@ export default {
     const json = (body, status = 200) =>
       Response.json(body, { status, headers: corsHeaders });
 
+    if (url.pathname === "/api/config" && request.method === "GET") {
+      if (!env.SHOPIFY_API_KEY) return json({ error: "Shopify app API key is not configured." }, 503);
+      return json({ apiKey: env.SHOPIFY_API_KEY });
+    }
+
     // Shopify billing/auth endpoints are isolated from the existing AI tool routes.
     const billingResponse = await handleBillingRequest(request, env, corsHeaders);
     if (billingResponse) return billingResponse;
