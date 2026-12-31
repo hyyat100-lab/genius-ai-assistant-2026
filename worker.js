@@ -1,3 +1,4 @@
+import { handleBillingRequest } from "./billing/runtime.js";
 const ALLOWED_METHODS = "GET, POST, OPTIONS";
 const MAX_PROMPT_LENGTH = 20000;
 const MODEL_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
@@ -10,11 +11,15 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": ALLOWED_METHODS,
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin"
     };
     const json = (body, status = 200) =>
       Response.json(body, { status, headers: corsHeaders });
+
+    // Shopify billing/auth endpoints are isolated from the existing AI tool routes.
+    const billingResponse = await handleBillingRequest(request, env, corsHeaders);
+    if (billingResponse) return billingResponse;
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
