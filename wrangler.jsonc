@@ -47,6 +47,13 @@
           "period": 60
         }
       }
+    ],
+    "d1_databases": [
+      {
+        "binding": "BILLING_DB",
+        "database_name": "genius-ai-assistant-preview",
+        "database_id": "9318a322-38a2-4887-973a-1c89e1635de1"
+      }
     ]
   }
 }
